@@ -1,0 +1,16 @@
+# secrets
+secrets.h
+.env
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+# node
+node_modules/
+dist/
+# arduino / platformio
+.pio/
+build/
+# os
+.DS_Store
