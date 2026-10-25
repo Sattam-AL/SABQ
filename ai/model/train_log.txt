@@ -1,0 +1,23 @@
+Accuracy: 0.834   |   MAE (score): 3.85
+              precision    recall  f1-score   support
+
+         low       0.83      0.90      0.86       505
+      medium       0.88      0.81      0.84       879
+        high       0.69      0.78      0.73       216
+
+    accuracy                           0.83      1600
+   macro avg       0.80      0.83      0.81      1600
+weighted avg       0.84      0.83      0.83      1600
+
+Confusion matrix (low, medium, high):
+ [[452  53   0]
+ [ 89 714  76]
+ [  1  47 168]]
+
+Top factors:
+ temperature      0.189
+shift_hours      0.175
+work_ground      0.114
+workers_count    0.097
+hour             0.079
+dtype: float64

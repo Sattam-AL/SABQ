@@ -1,0 +1,12 @@
+{
+  "zone_id": "Z-2-3",
+  "hour": 13,
+  "temperature": 46,
+  "humidity": 30,
+  "vibration": 6.5,
+  "wind_speed": 35,
+  "work_type": "height",
+  "workers_count": 14,
+  "shift_hours": 9,
+  "recent_incidents": 2
+}

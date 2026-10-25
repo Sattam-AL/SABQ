@@ -1,0 +1,27 @@
+{
+  "_note": "اتفاق أريام وسطام على شكل البيانات. أي تغيير يتم على الطرفين.",
+  "input": {
+    "zone_id": "Z-2-3  (صف-عمود في شبكة الموقع)",
+    "hour": "0-23",
+    "temperature": "درجة الحرارة °C (من الجهاز)",
+    "humidity": "الرطوبة % (من الجهاز)",
+    "vibration": "الاهتزاز 0-10 (من الجهاز)",
+    "wind_speed": "سرعة الرياح كم/س (من الطقس)",
+    "work_type": "ground | height | excavation | electrical | heavy_machinery | concrete",
+    "workers_count": "عدد العمال في المنطقة",
+    "shift_hours": "ساعات العمل المتواصلة للفريق",
+    "recent_incidents": "عدد الحوادث في المنطقة آخر 30 يوم"
+  },
+  "output": {
+    "zone_id": "نفس المدخل",
+    "risk_level": "low | medium | high",
+    "risk_score": "0-100",
+    "probabilities": {"low": 0.0, "medium": 0.0, "high": 0.0},
+    "reasons": ["أسباب مقروءة للعرض على اللوحة"]
+  },
+  "example_request": {
+    "zone_id": "Z-2-3", "hour": 13, "temperature": 46, "humidity": 30,
+    "vibration": 6.5, "wind_speed": 35, "work_type": "height",
+    "workers_count": 14, "shift_hours": 9, "recent_incidents": 2
+  }
+}

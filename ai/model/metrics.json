@@ -1,0 +1,6 @@
+{
+  "accuracy": 0.834,
+  "mae_score": 3.85,
+  "n_train": 6400,
+  "n_test": 1600
+}
