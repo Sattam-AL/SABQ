@@ -122,7 +122,7 @@ void fetchWeather() {
 }
 
 // POST /reading -> {"level":0|1|2,"risk_level":"high","risk_score":71.3}
-bool postReading(int hour, float t, float h, float wind, int& outLevel, float& outScore, String& outName) {
+bool postReading(int hour, float t, float h, float wind, int& outLevel, float& outScore, String& outName, bool forecast) {
   if (WiFi.status() != WL_CONNECTED || isnan(t)) return false;
   HTTPClient http;
   http.begin(String(API_BASE) + "/reading");
@@ -135,6 +135,7 @@ bool postReading(int hour, float t, float h, float wind, int& outLevel, float& o
   doc["vibration"]   = 0;          // TODO: replaced by noise_db once the model is retrained
   doc["noise_db"]    = noiseDb;    // ignored by the API until then
   doc["wind_speed"]  = wind;
+  doc["forecast"]    = forecast;   // forecast hours are not stored as the live zone status
   String body; serializeJson(doc, body);
   int code = http.POST(body);
   bool ok = false;
@@ -222,12 +223,12 @@ void loop() {
     tSend = now;
     connectWiFi();
     int lv; float sc; String nm;
-    online = postReading(localHour(), tempC, hum, windKmh, lv, sc, nm);
+    online = postReading(localHour(), tempC, hum, windKmh, lv, sc, nm, false);
     if (online) {
       level = lv; score = sc; showLevel(level);
       for (int i = 0; i < 3; i++) {             // model forecast for the next 3 hours
         int flv; float fsc; String fnm;
-        if (fcHour[i] >= 0 && !isnan(fcTemp[i]) && postReading(fcHour[i], fcTemp[i], hum, fcWind[i], flv, fsc, fnm))
+        if (fcHour[i] >= 0 && !isnan(fcTemp[i]) && postReading(fcHour[i], fcTemp[i], hum, fcWind[i], flv, fsc, fnm, true))
           fcLevel[i] = levelName(flv);
       }
     }

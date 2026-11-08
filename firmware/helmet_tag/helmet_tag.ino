@@ -1,0 +1,175 @@
+// SABQ Helmet Tag — ESP32
+// Reads the live risk of its zone from the API and alerts the worker with:
+//   colour + blink pattern (works for colour-blind users), vibration, and voice in his language.
+// Detects falls with the MPU6050 and reports them to the engineer (POST /fall).
+//
+// Libraries: DFRobotDFPlayerMini, ArduinoJson (v7). MPU6050 is read directly (no library).
+// Board: "ESP32 Dev Module"
+// Demo without WiFi: type in Serial Monitor (115200):  0 / 1 / 2 = level,  f = fall,  t = test all
+
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <Wire.h>
+#include <ArduinoJson.h>
+#include <DFRobotDFPlayerMini.h>
+#include "secrets.h"
+
+// ---------- pins (see hardware/wiring/SABQ_helmet_wiring.png) ----------
+#define PIN_R      25
+#define PIN_G      26
+#define PIN_B      27
+#define PIN_MOTOR  32     // via S8050 + 1k
+#define DF_RX      16     // ESP32 RX2  <- DFPlayer TX
+#define DF_TX      17     // ESP32 TX2  -> DFPlayer RX (through 1k)
+#define MPU_ADDR   0x68
+
+const unsigned long POLL_MS = 5000;
+
+HardwareSerial dfSerial(2);
+DFRobotDFPlayerMini df;
+bool hasDf = false, hasMpu = false, online = false;
+int level = -1;                 // -1 unknown, 0 safe, 1 caution, 2 danger
+String alertId = "001";
+unsigned long tPoll = 0, tBlink = 0, fallUntil = 0;
+bool blinkOn = false;
+
+// ---------------------------------------------------------------- outputs
+void rgb(bool r, bool g, bool b) { digitalWrite(PIN_R, r); digitalWrite(PIN_G, g); digitalWrite(PIN_B, b); }
+
+void vibrate(int pulses, int onMs) {
+  for (int i = 0; i < pulses; i++) { digitalWrite(PIN_MOTOR, HIGH); delay(onMs); digitalWrite(PIN_MOTOR, LOW); delay(150); }
+}
+
+void say(const String& id) {             // /<LANG_FOLDER>/<id>.mp3 on the SD card
+  Serial.printf("voice %02d/%s.mp3\n", LANG_FOLDER, id.c_str());
+  if (hasDf) df.playFolder(LANG_FOLDER, id.toInt());
+}
+
+// green solid · yellow slow blink (1 Hz) · red fast blink (4 Hz) · fall = red/blue flash · blue blink = no connection
+void updateLed() {
+  unsigned long now = millis();
+  if (now < fallUntil) { bool p = (now / 150) % 2; rgb(p, 0, !p); return; }
+  int period = level == 2 ? 125 : level == 1 ? 500 : 0;
+  if (level == 0) { rgb(0, 1, 0); return; }
+  if (level < 0)  { rgb(0, 0, (now / 1000) % 2); return; }
+  if (now - tBlink >= (unsigned long)period) { tBlink = now; blinkOn = !blinkOn; }
+  if (level == 1) rgb(blinkOn, blinkOn, 0); else rgb(blinkOn, 0, 0);
+}
+
+void setLevel(int lv, const String& id) {
+  if (lv == level && id == alertId) return;
+  bool rising = lv > level;
+  level = lv; alertId = id;
+  Serial.printf("LEVEL %d  alert %s\n", level, alertId.c_str());
+  if (lv == 2)      { vibrate(3, 400); say(id); }
+  else if (lv == 1) { vibrate(1, 400); say(id); }
+  else if (lv == 0 && !rising) say("001");        // back to safe
+}
+
+// ---------------------------------------------------------------- MPU6050 (raw)
+void mpuWrite(uint8_t reg, uint8_t val) { Wire.beginTransmission(MPU_ADDR); Wire.write(reg); Wire.write(val); Wire.endTransmission(); }
+
+bool mpuBegin() {
+  Wire.beginTransmission(MPU_ADDR); if (Wire.endTransmission() != 0) return false;
+  mpuWrite(0x6B, 0x00);   // wake up
+  mpuWrite(0x1C, 0x10);   // accel range ±8 g  (4096 LSB/g)
+  return true;
+}
+
+float accelG() {          // total acceleration in g
+  Wire.beginTransmission(MPU_ADDR); Wire.write(0x3B); Wire.endTransmission(false);
+  Wire.requestFrom(MPU_ADDR, 6);
+  if (Wire.available() < 6) return 1.0;
+  int16_t x = Wire.read() << 8 | Wire.read(), y = Wire.read() << 8 | Wire.read(), z = Wire.read() << 8 | Wire.read();
+  return sqrt((float)x * x + (float)y * y + (float)z * z) / 4096.0;
+}
+
+// Fall = free-fall (< 0.4 g) followed within 1 s by an impact (> 2.5 g)
+bool checkFall() {
+  static unsigned long freeFallAt = 0;
+  float g = accelG();
+  unsigned long now = millis();
+  if (g < 0.4) freeFallAt = now;
+  if (freeFallAt && now - freeFallAt < 1000 && g > 2.5) { freeFallAt = 0; return true; }
+  if (freeFallAt && now - freeFallAt >= 1000) freeFallAt = 0;
+  return false;
+}
+
+// ---------------------------------------------------------------- network
+void connectWiFi() {
+  if (WiFi.status() == WL_CONNECTED) return;
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(250);
+}
+
+void poll() {
+  connectWiFi();
+  if (WiFi.status() != WL_CONNECTED) { online = false; return; }
+  HTTPClient http;
+  http.begin(String(API_BASE) + "/status/" + ZONE_ID);
+  int code = http.GET();
+  if (code == 200) {
+    JsonDocument d;
+    if (!deserializeJson(d, http.getString())) {
+      online = true;
+      setLevel(d["level"] | 0, String((const char*)(d["alert_id"] | "006")));
+    }
+  } else {
+    online = false;
+    Serial.printf("GET /status -> %d (is the station sending readings?)\n", code);
+  }
+  http.end();
+}
+
+void reportFall() {
+  Serial.println("FALL DETECTED");
+  fallUntil = millis() + 15000;
+  vibrate(5, 250);
+  say("005");
+  if (WiFi.status() != WL_CONNECTED) return;
+  HTTPClient http;
+  http.begin(String(API_BASE) + "/fall");
+  http.addHeader("Content-Type", "application/json");
+  String body = String("{\"worker_id\":\"") + WORKER_ID + "\",\"zone_id\":\"" + ZONE_ID + "\"}";
+  Serial.printf("POST /fall -> %d\n", http.POST(body));
+  http.end();
+}
+
+// ---------------------------------------------------------------- setup / loop
+void selfTest() {
+  Serial.println("self-test: green, yellow, red, blue, vibration, voice 001");
+  rgb(0,1,0); delay(500); rgb(1,1,0); delay(500); rgb(1,0,0); delay(500); rgb(0,0,1); delay(500); rgb(0,0,0);
+  vibrate(2, 300); say("001");
+}
+
+void setup() {
+  Serial.begin(115200); delay(800);
+  pinMode(PIN_R, OUTPUT); pinMode(PIN_G, OUTPUT); pinMode(PIN_B, OUTPUT); pinMode(PIN_MOTOR, OUTPUT);
+  Wire.begin(21, 22);
+  hasMpu = mpuBegin();
+  dfSerial.begin(9600, SERIAL_8N1, DF_RX, DF_TX);
+  delay(1000);                                   // DFPlayer needs time after power-up
+  hasDf = df.begin(dfSerial);
+  if (hasDf) df.volume(25);                      // 0..30
+  Serial.printf("MPU6050 %s · DFPlayer %s\n", hasMpu ? "OK" : "NOT FOUND", hasDf ? "OK" : "NOT FOUND (check SD card + wiring)");
+  selfTest();
+  connectWiFi();
+}
+
+void loop() {
+  unsigned long now = millis();
+  if (now - tPoll >= POLL_MS || tPoll == 0) { tPoll = now; poll(); }
+  if (hasMpu && checkFall()) reportFall();
+
+  if (Serial.available()) {                      // demo / test commands
+    char c = Serial.read();
+    if (c == '0') setLevel(0, "001");
+    if (c == '1') setLevel(1, "002");
+    if (c == '2') setLevel(2, "003");
+    if (c == 'w') setLevel(2, "004");
+    if (c == 'f') reportFall();
+    if (c == 't') selfTest();
+  }
+  updateLed();
+  delay(20);
+}

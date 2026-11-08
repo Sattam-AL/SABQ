@@ -3,6 +3,7 @@ Run: python -m uvicorn app:app --host 0.0.0.0 --port 8000
 Docs: http://localhost:8000/docs
 """
 
+from datetime import datetime
 from typing import List, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -96,6 +97,25 @@ class StationReading(BaseModel):
     humidity: float = Field(..., ge=0, le=100)
     vibration: float = Field(..., ge=0, le=10)
     wind_speed: float = Field(..., ge=0)
+    forecast: bool = False      # True = Open-Meteo forecast hour (not stored as live status)
+
+
+def pick_alert(d, risk_level):
+    """Voice message id for the helmet tag (same logic as app/index.html pickMessage)."""
+    if risk_level == "low":
+        return "001"
+    windy = d["wind_speed"] > 30 and d["work_type"] in ("height", "heavy_machinery")
+    if risk_level == "medium":
+        return "002" if d["temperature"] >= 38 else "006"
+    if windy and d["wind_speed"] >= 40:
+        return "004"
+    if d["temperature"] >= 40:
+        return "003"
+    return "004" if windy else "006"
+
+
+live_status = {}   # zone_id -> last live result (read by helmet tags)
+events = []        # fall alerts etc. (read by the dashboard)
 
 
 # 7. Combine readings and predict risk
@@ -128,10 +148,43 @@ def receive_reading(r: StationReading):
     risk_level = result["risk_level"]
     level = level_map[risk_level]
 
-    # Return alarm level to station
-    return {
+    out = {
         "zone_id": r.zone_id,
         "level": level,
         "risk_level": risk_level,
-        "risk_score": result["risk_score"]
+        "risk_score": result["risk_score"],
+        "alert_id": pick_alert(combined, risk_level),
     }
+    if not r.forecast:
+        live_status[r.zone_id] = {**out, "temperature": r.temperature, "humidity": r.humidity,
+                                  "wind_speed": r.wind_speed, "time": datetime.now().strftime("%H:%M:%S")}
+
+    # Return alarm level to station
+    return out
+
+
+# 8. Helmet tags poll the live level of their zone
+@app.get("/status/{zone_id}")
+def zone_status(zone_id: str):
+    if zone_id not in live_status:
+        raise HTTPException(status_code=404, detail="No live reading for this zone yet")
+    return live_status[zone_id]
+
+
+# 9. Helmet tag reports a fall
+class FallEvent(BaseModel):
+    worker_id: str
+    zone_id: str
+    type: str = "fall"
+
+
+@app.post("/fall")
+def report_fall(e: FallEvent):
+    ev = {**e.model_dump(), "time": datetime.now().strftime("%H:%M:%S")}
+    events.append(ev)
+    return {"message": "received", **ev}
+
+
+@app.get("/events")
+def list_events(limit: int = 20):
+    return events[-limit:][::-1]

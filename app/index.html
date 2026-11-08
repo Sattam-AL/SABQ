@@ -188,6 +188,22 @@ for (const [code, L] of Object.entries(ALERTS)) {
 document.querySelectorAll('input[type=range], select, #apiUrl').forEach(el => el.addEventListener('input', schedule));
 $('work').value = ZONES[zone].work; $('workers').value = ZONES[zone].workers;
 update();
+
+// Real falls reported by helmet tags (POST /fall on the API) — checked every 3 s
+let lastFall = null;
+async function pollFalls() {
+  try {
+    const r = await fetch($('apiUrl').value.replace(/\/$/, '') + '/events?limit=1');
+    if (!r.ok) return;
+    const ev = (await r.json())[0];
+    if (!ev) { if (lastFall === null) lastFall = ''; return; }
+    if (ev && ev.time !== lastFall) {
+      const first = lastFall === null; lastFall = ev.time;
+      if (!first) { fall(); $('level').innerText = 'سقوط عامل ' + ev.worker_id + ' – ' + ev.zone_id + ' (' + ev.time + ')'; }
+    }
+  } catch (e) {}
+}
+setInterval(pollFalls, 3000);
 </script>
 </body>
 </html>
