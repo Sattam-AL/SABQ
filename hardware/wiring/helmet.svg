@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="960" viewBox="0 0 1240 960" font-family="Inter,Arial,sans-serif"><defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e53935"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><text x="40" y="44" font-size="28" font-weight="700" fill="#111">SABQ – Helmet Tag wiring</text>
+<text x="40" y="72" font-size="15" fill="#555">ESP32 + MPU6050 + DFPlayer Mini + speaker + RGB LED + vibration motor, battery powered</text>
+<line x1="40" y1="150" x2="1200" y2="150" stroke="#e53935" stroke-width="4"/>
+<text x="94" y="145" font-size="12" fill="#e53935" font-weight="700">3V3</text>
+<line x1="60" y1="172" x2="1180" y2="172" stroke="#fb8c00" stroke-width="4"/>
+<text x="94" y="167" font-size="12" fill="#fb8c00" font-weight="700">5V</text>
+<line x1="80" y1="194" x2="1160" y2="194" stroke="#212121" stroke-width="4"/>
+<text x="94" y="189" font-size="12" fill="#212121" font-weight="700">GND</text>
+<line x1="40" y1="150" x2="40" y2="830" stroke="#e53935" stroke-width="4"/>
+<line x1="1200" y1="150" x2="1200" y2="830" stroke="#e53935" stroke-width="4"/>
+<line x1="60" y1="172" x2="60" y2="830" stroke="#fb8c00" stroke-width="4"/>
+<line x1="1180" y1="172" x2="1180" y2="830" stroke="#fb8c00" stroke-width="4"/>
+<line x1="80" y1="194" x2="80" y2="830" stroke="#212121" stroke-width="4"/>
+<line x1="1160" y1="194" x2="1160" y2="830" stroke="#212121" stroke-width="4"/>
+<rect x="540" y="274" width="250" height="350" rx="10" fill="#263238"/>
+<text x="665.0" y="574" font-size="26" fill="#fff" text-anchor="middle" font-weight="700">ESP32</text>
+<text x="665.0" y="598" font-size="13" fill="#b0bec5" text-anchor="middle">DevKit WROOM-32</text>
+<line x1="570" y1="274" x2="570" y2="150" stroke="#e53935" stroke-width="4"/><circle cx="570" cy="150" r="6" fill="#e53935"/>
+<text x="570" y="292" font-size="12" fill="#fff" text-anchor="middle">3V3</text>
+<line x1="620" y1="274" x2="620" y2="172" stroke="#fb8c00" stroke-width="4"/><circle cx="620" cy="172" r="6" fill="#fb8c00"/>
+<text x="620" y="292" font-size="12" fill="#fff" text-anchor="middle">VIN 5V</text>
+<line x1="670" y1="274" x2="670" y2="194" stroke="#212121" stroke-width="4"/><circle cx="670" cy="194" r="6" fill="#212121"/>
+<text x="670" y="292" font-size="12" fill="#fff" text-anchor="middle">GND</text>
+<rect x="130" y="274" width="250" height="130" rx="8" fill="#eceff1" stroke="#90a4ae" stroke-width="1.5"/>
+<text x="255.0" y="296" font-size="16" font-weight="700" text-anchor="middle" fill="#111">MPU6050 (fall sensor)</text>
+<text x="140" y="323" font-size="13" text-anchor="start" fill="#333">VCC</text>
+<line x1="130" y1="318" x2="40" y2="318" stroke="#e53935" stroke-width="3"/>
+<text x="140" y="347" font-size="13" text-anchor="start" fill="#333">GND</text>
+<line x1="130" y1="342" x2="80" y2="342" stroke="#212121" stroke-width="3"/>
+<text x="370" y="371" font-size="13" text-anchor="end" fill="#333">SDA</text>
+<text x="370" y="395" font-size="13" text-anchor="end" fill="#333">SCL</text>
+<rect x="130" y="430" width="250" height="106" rx="8" fill="#f3e5f5" stroke="#90a4ae" stroke-width="1.5"/>
+<text x="255.0" y="452" font-size="16" font-weight="700" text-anchor="middle" fill="#111">Vibration motor driver</text>
+<text x="140" y="479" font-size="13" text-anchor="start" fill="#333">Motor + / diode</text>
+<line x1="130" y1="474" x2="40" y2="474" stroke="#e53935" stroke-width="3"/>
+<text x="140" y="503" font-size="13" text-anchor="start" fill="#333">Emitter (S8050)</text>
+<line x1="130" y1="498" x2="80" y2="498" stroke="#212121" stroke-width="3"/>
+<text x="370" y="527" font-size="13" text-anchor="end" fill="#333">Base via 1kΩ</text>
+<rect x="860" y="274" width="250" height="130" rx="8" fill="#eceff1" stroke="#90a4ae" stroke-width="1.5"/>
+<text x="985.0" y="296" font-size="16" font-weight="700" text-anchor="middle" fill="#111">DFPlayer Mini</text>
+<text x="870" y="323" font-size="13" text-anchor="start" fill="#333">RX (via 1kΩ)</text>
+<text x="870" y="347" font-size="13" text-anchor="start" fill="#333">TX</text>
+<text x="1100" y="371" font-size="13" text-anchor="end" fill="#333">VCC</text>
+<line x1="1110" y1="366" x2="1180" y2="366" stroke="#fb8c00" stroke-width="3"/>
+<text x="1100" y="395" font-size="13" text-anchor="end" fill="#333">GND</text>
+<line x1="1110" y1="390" x2="1160" y2="390" stroke="#212121" stroke-width="3"/>
+<rect x="860" y="430" width="250" height="130" rx="8" fill="#eceff1" stroke="#90a4ae" stroke-width="1.5"/>
+<text x="985.0" y="452" font-size="16" font-weight="700" text-anchor="middle" fill="#111">RGB LED (common cathode)</text>
+<text x="870" y="479" font-size="13" text-anchor="start" fill="#333">R via 220Ω</text>
+<text x="870" y="503" font-size="13" text-anchor="start" fill="#333">G via 220Ω</text>
+<text x="870" y="527" font-size="13" text-anchor="start" fill="#333">B via 220Ω</text>
+<text x="1100" y="551" font-size="13" text-anchor="end" fill="#333">Common (−)</text>
+<line x1="1110" y1="546" x2="1160" y2="546" stroke="#212121" stroke-width="3"/>
+<line x1="440" y1="344" x2="440" y2="366" stroke="#1e88e5" stroke-width="3"/>
+<line x1="440" y1="344" x2="540" y2="344" stroke="#1e88e5" stroke-width="3"/>
+<text x="548" y="349" font-size="13" fill="#fff">GPIO21 SDA</text>
+<line x1="380" y1="366" x2="440" y2="366" stroke="#1e88e5" stroke-width="3"/>
+<line x1="470" y1="384" x2="470" y2="390" stroke="#c9a400" stroke-width="3"/>
+<line x1="470" y1="384" x2="540" y2="384" stroke="#c9a400" stroke-width="3"/>
+<text x="548" y="389" font-size="13" fill="#fff">GPIO22 SCL</text>
+<line x1="380" y1="390" x2="470" y2="390" stroke="#c9a400" stroke-width="3"/>
+<line x1="500" y1="424" x2="500" y2="522" stroke="#43a047" stroke-width="3"/>
+<line x1="500" y1="424" x2="540" y2="424" stroke="#43a047" stroke-width="3"/>
+<text x="548" y="429" font-size="13" fill="#fff">GPIO32</text>
+<line x1="380" y1="522" x2="500" y2="522" stroke="#43a047" stroke-width="3"/>
+<polyline points="790,344 805,344 805,318 860,318" fill="none" stroke="#8e24aa" stroke-width="3"/>
+<text x="782" y="349" font-size="13" fill="#fff" text-anchor="end">GPIO17 TX2</text>
+<polyline points="790,384 815,384 815,342 860,342" fill="none" stroke="#00897b" stroke-width="3"/>
+<text x="782" y="389" font-size="13" fill="#fff" text-anchor="end">GPIO16 RX2</text>
+<polyline points="790,424 830,424 830,474 860,474" fill="none" stroke="#d81b60" stroke-width="3"/>
+<text x="782" y="429" font-size="13" fill="#fff" text-anchor="end">GPIO25</text>
+<polyline points="790,464 820,464 820,498 860,498" fill="none" stroke="#6d4c41" stroke-width="3"/>
+<text x="782" y="469" font-size="13" fill="#fff" text-anchor="end">GPIO26</text>
+<polyline points="790,504 810,504 810,522 860,522" fill="none" stroke="#3949ab" stroke-width="3"/>
+<text x="782" y="509" font-size="13" fill="#fff" text-anchor="end">GPIO27</text>
+<circle cx="40" cy="318" r="5.5" fill="#e53935"/>
+<circle cx="80" cy="342" r="5.5" fill="#212121"/>
+<circle cx="40" cy="474" r="5.5" fill="#e53935"/>
+<circle cx="80" cy="498" r="5.5" fill="#212121"/>
+<circle cx="1180" cy="366" r="5.5" fill="#fb8c00"/>
+<circle cx="1160" cy="390" r="5.5" fill="#212121"/>
+<circle cx="1160" cy="546" r="5.5" fill="#212121"/>
+<circle cx="440" cy="344" r="5.5" fill="#1e88e5"/>
+<circle cx="440" cy="366" r="5.5" fill="#1e88e5"/>
+<circle cx="470" cy="384" r="5.5" fill="#c9a400"/>
+<circle cx="470" cy="390" r="5.5" fill="#c9a400"/>
+<circle cx="500" cy="424" r="5.5" fill="#43a047"/>
+<circle cx="500" cy="522" r="5.5" fill="#43a047"/>
+<rect x="130" y="88" width="170" height="44" rx="8" fill="#fff3e0" stroke="#fb8c00"/>
+<text x="215" y="108" font-size="14" font-weight="700" text-anchor="middle">LiPo 3.7V 1000mAh</text><text x="215" y="124" font-size="11" text-anchor="middle" fill="#555">red +, black −</text>
+<line x1="300" y1="110" x2="330" y2="110" stroke="#e53935" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="330" y="88" width="170" height="44" rx="8" fill="#fff3e0" stroke="#fb8c00"/>
+<text x="415" y="108" font-size="14" font-weight="700" text-anchor="middle">TP4056 (USB-C)</text><text x="415" y="124" font-size="11" text-anchor="middle" fill="#555">B+/B− in, OUT+/OUT−</text>
+<line x1="500" y1="110" x2="530" y2="110" stroke="#e53935" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="530" y="88" width="170" height="44" rx="8" fill="#fff3e0" stroke="#fb8c00"/>
+<text x="615" y="108" font-size="14" font-weight="700" text-anchor="middle">Slide switch</text><text x="615" y="124" font-size="11" text-anchor="middle" fill="#555">on OUT+ wire</text>
+<line x1="700" y1="110" x2="730" y2="110" stroke="#e53935" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="730" y="88" width="170" height="44" rx="8" fill="#fff3e0" stroke="#fb8c00"/>
+<text x="815" y="108" font-size="14" font-weight="700" text-anchor="middle">MT3608 boost</text><text x="815" y="124" font-size="11" text-anchor="middle" fill="#555">IN 3.7V → OUT 5.0V</text>
+<line x1="900" y1="132" x2="900" y2="172" stroke="#fb8c00" stroke-width="4"/><circle cx="900" cy="172" r="6" fill="#fb8c00"/>
+<text x="40" y="860" font-size="15" font-weight="700" fill="#b71c1c">NEVER connect the battery directly to the ESP32 3V3 pin. Set MT3608 to 5.0V with a multimeter BEFORE connecting.</text>
+<text x="40" y="884" font-size="14" fill="#333">• Speaker 8Ω → DFPlayer SPK1 and SPK2 (not to the ESP32).</text>
+<text x="40" y="905" font-size="14" fill="#333">• Motor: motor+ → 3V3, motor− → S8050 collector; 1N4148 across the motor (stripe to +).</text>
+<text x="40" y="926" font-size="14" fill="#333">• TP4056 OUT− and MT3608 IN−/OUT− all join the GND bus. Yellow = R + G on together.</text>
+<rect x="810" y="30" width="22" height="8" fill="#e53935"/><text x="838" y="39" font-size="13">3.3V</text>
+<rect x="890" y="30" width="22" height="8" fill="#fb8c00"/><text x="918" y="39" font-size="13">5V</text>
+<rect x="970" y="30" width="22" height="8" fill="#212121"/><text x="998" y="39" font-size="13">GND</text>
+<rect x="1050" y="30" width="22" height="8" fill="#1e88e5"/><text x="1078" y="39" font-size="13">SDA</text>
+<rect x="1130" y="30" width="22" height="8" fill="#c9a400"/><text x="1158" y="39" font-size="13">SCL</text>
+<text x="810" y="62" font-size="12" fill="#666">● = connection point (same wire)</text></svg>
