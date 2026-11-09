@@ -1,0 +1,470 @@
+<title>سَبْق – خطوات التوصيل</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column workbench sheet — each step is a card with the breadboard drawing on top, wires + code side by side, then the check. */
+:root{
+  --bg:#f3f4f1; --surface:#ffffff; --ink:#1d2321; --muted:#5d6763; --line:#d9ddd8;
+  --accent:#e0a100; --accent-ink:#1d2321; --code-bg:#1f2624; --code-ink:#e7ece9;
+  --ok-bg:#e9f5ec; --ok-ink:#1f5d33; --warn-bg:#fdeeee; --warn-ink:#8a1c1c;
+  --f-ar:"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --surface:#1c2220; --ink:#e6ebe8; --muted:#9aa5a0; --line:#2e3633;
+  --accent:#f0b429; --accent-ink:#141917; --code-bg:#0f1312; --code-ink:#dfe6e2;
+  --ok-bg:#16301f; --ok-ink:#9fe0b2; --warn-bg:#3a1a1a; --warn-ink:#ffb4b4; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --surface:#1c2220; --ink:#e6ebe8; --muted:#9aa5a0; --line:#2e3633;
+  --accent:#f0b429; --accent-ink:#141917; --code-bg:#0f1312; --code-ink:#dfe6e2;
+  --ok-bg:#16301f; --ok-ink:#9fe0b2; --warn-bg:#3a1a1a; --warn-ink:#ffb4b4; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ar);font-size:16px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:28px}
+.top{display:grid;gap:10px}
+.top h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.25;text-wrap:balance}
+.top p{margin:0;color:var(--muted);max-width:68ch}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0;padding:0;list-style:none}
+.rules li{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+.rules li b{color:var(--warn-ink)}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tab{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 16px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tab:focus-visible,.copy:focus-visible,.done input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.progress{margin-inline-start:auto;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.panel{display:grid;gap:22px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px;min-width:0}
+.step.is-done{border-color:var(--ok-ink)}
+.step.warn{border-color:var(--warn-ink)}
+.step-head{display:flex;align-items:center;gap:12px}
+.num{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:700;font-variant-numeric:tabular-nums}
+.step.final .num{background:var(--ink);color:var(--surface)}
+.step.warn .num{background:var(--warn-ink);color:var(--surface)}
+.step-head h3{margin:0;font-size:20px;flex:1;text-wrap:balance}
+.done{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
+.done input{width:20px;height:20px;accent-color:var(--ok-ink)}
+.diagram{margin:0;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.diagram img{display:block;width:100%;height:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+h4{margin:0 0 8px;font-size:15px;letter-spacing:.02em;color:var(--muted);display:flex;align-items:center;gap:8px}
+.wires ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.wires li{font-variant-numeric:tabular-nums}
+.code{min-width:0}
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:14px;overflow-x:auto;font-family:var(--f-mono);font-size:13px;line-height:1.55;text-align:left}
+.copy{margin-inline-start:auto;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:2px 12px;cursor:pointer}
+.copy.copied{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-ink)}
+.ok{margin:0;background:var(--ok-bg);color:var(--ok-ink);border-radius:8px;padding:10px 14px}
+.step.warn .ok{background:var(--warn-bg);color:var(--warn-ink)}
+.note{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:14px 18px;color:var(--muted)}
+.note b{color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.step{transition:border-color .2s}}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <div class="top">
+    <h1>سَبْق – التوصيل خطوة خطوة</h1>
+    <p>وصّل قطعة وحدة، ارفع كودها، تأكد إنها تشتغل، وبعدها انتقل للي بعدها. القطع اللي ركّبتها قبل تطلع باهتة في الرسم، والجديدة بلونها الكامل.</p>
+    <ul class="rules">
+      <li><b>افصل الـUSB</b> قبل أي توصيل</li>
+      <li>SHT31 · OLED · MPU على <b>3.3V</b> — والـLCD والـDFPlayer على 5V</li>
+      <li>طابق الاسم المكتوب على القطعة، مو مكانها في الرسم</li>
+      <li>Board: <span dir="ltr">ESP32 Dev Module</span> · Serial 115200</li>
+    </ul>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-station" aria-selected="true" data-panel="station">محطة الموقع (سطام)</button>
+    <button class="tab" role="tab" id="tab-helmet" aria-selected="false" data-panel="helmet">شريحة الخوذة (عمر)</button>
+    <span class="progress" id="progress"></span>
+  </nav>
+
+  <div class="panel" id="station" role="tabpanel">
+    
+<article class="step" id="s1">
+  <header class="step-head">
+    <span class="num">1</span>
+    <h3>الكهرباء وتشغيل الـESP32</h3>
+    <label class="done"><input type="checkbox" id="chk-s1" data-step="s1"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st1.jpg" alt="الكهرباء وتشغيل الـESP32" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>3V3 ← الخط الأحمر اللي فوق (+3.3V)</li><li>GND (يسار) ← الخط الأزرق اللي فوق</li><li>VIN ← الخط الأحمر اللي تحت (+5V)</li><li>GND (يمين) ← الخط الأزرق اللي تحت</li><li>جسر أسود: من الأزرق فوق إلى الأزرق تحت عند العمود 62</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 1 - ESP32 alive (Board: ESP32 Dev Module)
+void setup() { pinMode(2, OUTPUT); Serial.begin(115200); }
+void loop() {
+  digitalWrite(2, !digitalRead(2));
+  Serial.println(&quot;ESP32 OK&quot;);
+  delay(500);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الليد الأزرق على البورد يرمش، وSerial Monitor (115200) يكتب ESP32 OK.</p>
+</article>
+<article class="step" id="s2">
+  <header class="step-head">
+    <span class="num">2</span>
+    <h3>حساس الحرارة SHT31</h3>
+    <label class="done"><input type="checkbox" id="chk-s2" data-step="s2"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st2.jpg" alt="حساس الحرارة SHT31" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>SHT31 VIN ← أحمر فوق (3.3V)</li><li>SHT31 GND ← أزرق فوق</li><li>SHT31 SDA ← 10a</li><li>SHT31 SCL ← 12a</li><li>ESP32 D21 ← 10c</li><li>ESP32 D22 ← 12c</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 2 - SHT31 temperature + humidity
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_SHT31.h&gt;
+Adafruit_SHT31 sht;
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(21, 22);
+  if (!sht.begin(0x44)) Serial.println(&quot;SHT31 NOT FOUND - check SDA/SCL/VIN/GND&quot;);
+}
+void loop() {
+  Serial.printf(&quot;T=%.1f C   H=%.0f %%\n&quot;, sht.readTemperature(), sht.readHumidity());
+  delay(1000);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> تطلع حرارة الغرفة (تقريباً 20–30°C). امسك الحساس بيدك وتشوف الرقم يرتفع.</p>
+</article>
+<article class="step" id="s3">
+  <header class="step-head">
+    <span class="num">3</span>
+    <h3>شاشة OLED</h3>
+    <label class="done"><input type="checkbox" id="chk-s3" data-step="s3"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st3.jpg" alt="شاشة OLED" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>OLED VCC ← أحمر فوق (3.3V)</li><li>OLED GND ← أزرق فوق</li><li>OLED SDA ← 10b</li><li>OLED SCL ← 12b</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 3 - OLED shows the SHT31 reading
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_SHT31.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+Adafruit_SHT31 sht;
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(21, 22);
+  sht.begin(0x44);
+  if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println(&quot;OLED NOT FOUND&quot;);
+}
+void loop() {
+  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE); oled.setTextSize(2);
+  oled.setCursor(0, 0);  oled.printf(&quot;%.1fC&quot;, sht.readTemperature());
+  oled.setCursor(0, 30); oled.printf(&quot;%.0f%%&quot;, sht.readHumidity());
+  oled.display();
+  delay(1000);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الشاشة الصغيرة تعرض الحرارة والرطوبة.</p>
+</article>
+<article class="step" id="s4">
+  <header class="step-head">
+    <span class="num">4</span>
+    <h3>شاشة LCD 1602</h3>
+    <label class="done"><input type="checkbox" id="chk-s4" data-step="s4"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st4.jpg" alt="شاشة LCD 1602" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>جسر أزرق قصير: 10e ← 10f</li><li>جسر أصفر قصير: 12e ← 12f</li><li>LCD VCC ← أحمر تحت (5V)</li><li>LCD GND ← أزرق تحت</li><li>LCD SDA ← 10i</li><li>LCD SCL ← 12i</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 4 - LCD 1602 (I2C)
+#include &lt;Wire.h&gt;
+#include &lt;LiquidCrystal_I2C.h&gt;
+LiquidCrystal_I2C lcd(0x27, 16, 2);   // stays blank? change 0x27 to 0x3F
+void setup() {
+  Wire.begin(21, 22);
+  lcd.init(); lcd.backlight();
+  lcd.print(&quot;SABQ LCD OK&quot;);
+}
+void loop() {
+  lcd.setCursor(0, 1); lcd.print(millis() / 1000); lcd.print(&quot; s   &quot;);
+  delay(1000);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> مكتوب SABQ LCD OK وعدّاد ثواني. منوّرة بدون كتابة؟ لفّ المسمار الأزرق اللي وراها.</p>
+</article>
+<article class="step" id="s5">
+  <header class="step-head">
+    <span class="num">5</span>
+    <h3>حساس الصوت</h3>
+    <label class="done"><input type="checkbox" id="chk-s5" data-step="s5"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st5.jpg" alt="حساس الصوت" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>Sound VCC ← أحمر فوق (3.3V)</li><li>Sound GND ← أزرق فوق</li><li>Sound AO ← 33a</li><li>ESP32 D34 ← 33d</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 5 - sound sensor (approx. loudness)
+void setup() { Serial.begin(115200); }
+void loop() {
+  int lo = 4095, hi = 0; unsigned long t0 = millis();
+  while (millis() - t0 &lt; 50) { int v = analogRead(34); lo = min(lo, v); hi = max(hi, v); }
+  Serial.printf(&quot;sound = %d\n&quot;, hi - lo);   // quiet: small number, clap: hundreds
+  delay(200);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الرقم صغير بالهدوء ويقفز لمئات لما تصفّق. لو ثابت، لفّ مسمار الحساسية في الحساس.</p>
+</article>
+<article class="step" id="s6">
+  <header class="step-head">
+    <span class="num">6</span>
+    <h3>البزر (صفّارة)</h3>
+    <label class="done"><input type="checkbox" id="chk-s6" data-step="s6"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st6.jpg" alt="البزر (صفّارة)" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>رجل البزر + ← 30h ، الرجل − ← 33h</li><li>ESP32 D25 ← 30f</li><li>سلك قصير: 33j ← أزرق تحت</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 6 - buzzer
+void setup() { pinMode(25, OUTPUT); }
+void loop() { tone(25, 2000, 300); delay(1000); }</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> صفّارة قصيرة كل ثانية.</p>
+</article>
+<article class="step" id="s7">
+  <header class="step-head">
+    <span class="num">7</span>
+    <h3>الليد الأخضر</h3>
+    <label class="done"><input type="checkbox" id="chk-s7" data-step="s7"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st7.jpg" alt="الليد الأخضر" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>مقاومة 220Ω من 38g إلى 42g</li><li>الليد الأخضر: الرجل الطويلة 42h ، القصيرة 43h</li><li>ESP32 D26 ← 38f</li><li>سلك قصير: 43j ← أزرق تحت</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 7 - green LED
+void setup() { pinMode(26, OUTPUT); }
+void loop() { digitalWrite(26, HIGH); delay(500); digitalWrite(26, LOW); delay(500); }</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الأخضر يرمش. ما يولّع؟ اقلب الليد (الرجل الطويلة جهة المقاومة).</p>
+</article>
+<article class="step" id="s8">
+  <header class="step-head">
+    <span class="num">8</span>
+    <h3>الليد الأحمر</h3>
+    <label class="done"><input type="checkbox" id="chk-s8" data-step="s8"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st8.jpg" alt="الليد الأحمر" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>مقاومة 220Ω من 47g إلى 51g</li><li>الليد الأحمر: الطويلة 51h ، القصيرة 52h</li><li>ESP32 D27 ← 47f</li><li>سلك قصير: 52j ← أزرق تحت</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 8 - green + red LEDs alternate
+void setup() { pinMode(26, OUTPUT); pinMode(27, OUTPUT); }
+void loop() {
+  digitalWrite(26, HIGH); digitalWrite(27, LOW);  delay(500);
+  digitalWrite(26, LOW);  digitalWrite(27, HIGH); delay(500);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الأخضر والأحمر يتبادلون.</p>
+</article>
+<article class="step" id="s9">
+  <header class="step-head">
+    <span class="num">9</span>
+    <h3>الريلاي (اختياري – للمبة تحذير)</h3>
+    <label class="done"><input type="checkbox" id="chk-s9" data-step="s9"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st9.jpg" alt="الريلاي (اختياري – للمبة تحذير)" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>Relay VCC ← أحمر تحت (5V)</li><li>Relay GND ← أزرق تحت</li><li>Relay IN ← 26j</li><li>ESP32 D33 ← 26g</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 9 - relay (warning light)
+void setup() { pinMode(33, OUTPUT); }
+void loop() { digitalWrite(33, HIGH); delay(2000); digitalWrite(33, LOW); delay(2000); }</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> تسمع «تك» كل ثانيتين ويولّع ليد الريلاي.</p>
+</article>
+<article class="step final" id="s10">
+  <header class="step-head">
+    <span class="num">10</span>
+    <h3>الكود الكامل للمحطة</h3>
+    <label class="done"><input type="checkbox" id="chk-s10" data-step="s10"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/st_all.jpg" alt="الكود الكامل للمحطة" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>ما فيه أسلاك جديدة — كل شي موصول.</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// 1) Laptop (same WiFi):
+//    cd ai
+//    python -m uvicorn app:app --host 0.0.0.0 --port 8000
+// 2) Register the zone once (every time the API restarts):
+//    curl -X POST http://localhost:8000/zone -H &quot;Content-Type: application/json&quot; ^
+//      -d &quot;{\&quot;zone_id\&quot;:\&quot;Z-B\&quot;,\&quot;work_type\&quot;:\&quot;height\&quot;,\&quot;workers_count\&quot;:12,\&quot;shift_hours\&quot;:7}&quot;
+// 3) firmware/station: copy secrets.example.h -&gt; secrets.h, fill WiFi + laptop IP
+// 4) Upload firmware/station/station.ino</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الـOLED يكتب online ودرجة الخطر، والـLCD يقلّب NOW / +1h / +2h / +3h.</p>
+</article>
+  </div>
+  <div class="panel" id="helmet" role="tabpanel" hidden>
+    
+<article class="step" id="h1">
+  <header class="step-head">
+    <span class="num">1</span>
+    <h3>الكهرباء (الـESP32 الثاني)</h3>
+    <label class="done"><input type="checkbox" id="chk-h1" data-step="h1"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/hl1.jpg" alt="الكهرباء (الـESP32 الثاني)" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>نفس خطوة المحطة: 3V3 ← أحمر فوق ، VIN ← أحمر تحت</li><li>GND ← الأزرقين ، جسر أسود عند العمود 62</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 1 - second ESP32 alive
+void setup() { pinMode(2, OUTPUT); Serial.begin(115200); }
+void loop() { digitalWrite(2, !digitalRead(2)); Serial.println(&quot;TAG OK&quot;); delay(500); }</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الليد الأزرق يرمش وSerial يكتب TAG OK.</p>
+</article>
+<article class="step" id="h2">
+  <header class="step-head">
+    <span class="num">2</span>
+    <h3>حساس السقوط MPU6050</h3>
+    <label class="done"><input type="checkbox" id="chk-h2" data-step="h2"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/hl2.jpg" alt="حساس السقوط MPU6050" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>MPU VCC ← أحمر فوق (3.3V)</li><li>MPU GND ← أزرق فوق</li><li>MPU SDA ← 10a ، SCL ← 12a</li><li>ESP32 D21 ← 10c ، D22 ← 12c</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 2 - MPU6050 total acceleration (g)
+#include &lt;Wire.h&gt;
+void setup() {
+  Serial.begin(115200); Wire.begin(21, 22);
+  Wire.beginTransmission(0x68); Wire.write(0x6B); Wire.write(0); // wake up
+  if (Wire.endTransmission() != 0) Serial.println(&quot;MPU6050 NOT FOUND&quot;);
+  Wire.beginTransmission(0x68); Wire.write(0x1C); Wire.write(0x10); Wire.endTransmission(); // +-8g
+}
+void loop() {
+  Wire.beginTransmission(0x68); Wire.write(0x3B); Wire.endTransmission(false);
+  Wire.requestFrom(0x68, 6);
+  int16_t x = Wire.read() &lt;&lt; 8 | Wire.read(), y = Wire.read() &lt;&lt; 8 | Wire.read(), z = Wire.read() &lt;&lt; 8 | Wire.read();
+  Serial.printf(&quot;g = %.2f\n&quot;, sqrt((float)x*x + (float)y*y + (float)z*z) / 4096.0);
+  delay(100);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> ثابت على الطاولة ≈ 1.00. هزّه بقوة وتشوف رقم فوق 2.5، ولو رميته على مخدة ينزل تحت 0.4.</p>
+</article>
+<article class="step" id="h3">
+  <header class="step-head">
+    <span class="num">3</span>
+    <h3>الليد RGB</h3>
+    <label class="done"><input type="checkbox" id="chk-h3" data-step="h3"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/hl3.jpg" alt="الليد RGB" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>الليد RGB: R=40h ، الرجل الطويلة=41h ، G=42h ، B=43h</li><li>مقاومات 220Ω: 36g→40g ، 42i→46i ، 43j→49j</li><li>سلك قصير: 41j ← أزرق تحت</li><li>ESP32 D25 ← 36f ، D26 ← 46f ، D27 ← 49f</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 3 - RGB LED: green, yellow, red, blue
+void rgb(bool r, bool g, bool b) { digitalWrite(25, r); digitalWrite(26, g); digitalWrite(27, b); }
+void setup() { pinMode(25, OUTPUT); pinMode(26, OUTPUT); pinMode(27, OUTPUT); }
+void loop() {
+  rgb(0,1,0); delay(800);   // green  = safe
+  rgb(1,1,0); delay(800);   // yellow = caution
+  rgb(1,0,0); delay(800);   // red    = danger
+  rgb(0,0,1); delay(800);   // blue   = no connection
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> يتغير اللون: أخضر ← أصفر ← أحمر ← أزرق. لو الألوان معكوسة بدّل أسلاك D25/D26/D27.</p>
+</article>
+<article class="step" id="h4">
+  <header class="step-head">
+    <span class="num">4</span>
+    <h3>المحرك الهزّاز</h3>
+    <label class="done"><input type="checkbox" id="chk-h4" data-step="h4"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/hl4.jpg" alt="المحرك الهزّاز" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>الترانزستور S8050 (الوجه المسطّح قدامك): E=54c ، B=55c ، C=56c</li><li>مقاومة 1kΩ: 51e → 55e</li><li>سلك: 54a ← أزرق فوق ، وسلك: 59a ← أحمر فوق</li><li>الدايود 1N4148: 56d → 59d (الخط الأسود جهة 59)</li><li>المحرك: الأحمر ← 59b ، الأسود ← 56b</li><li>ESP32 D32 ← 51a</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 4 - vibration motor
+void setup() { pinMode(32, OUTPUT); }
+void loop() { digitalWrite(32, HIGH); delay(400); digitalWrite(32, LOW); delay(1200); }</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> المحرك يهتز نص ثانية كل ثانية ونص.</p>
+</article>
+<article class="step" id="h5">
+  <header class="step-head">
+    <span class="num">5</span>
+    <h3>الصوت: DFPlayer + السماعة</h3>
+    <label class="done"><input type="checkbox" id="chk-h5" data-step="h5"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/hl5.jpg" alt="الصوت: DFPlayer + السماعة" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>الـDFPlayer فوق الفاصل، وأرجل VCC…SPK2 في الصف f (أعمدة 20→27)</li><li>سلك: 20j ← أحمر تحت (5V) ، سلك: 26j ← أزرق تحت</li><li>مقاومة 1kΩ: 17h → 21h</li><li>ESP32 TX2 (D17) ← 17g ، ESP32 RX2 (D16) ← 22g</li><li>السماعة: الأحمر ← 25i ، الأسود ← 27i</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 5 - DFPlayer plays /01/001.mp3 every 5 s
+// SD card FAT32: copy folders 01, 02, 03, 05, 06 from app/audio to the card root
+#include &lt;DFRobotDFPlayerMini.h&gt;
+HardwareSerial dfSerial(2);
+DFRobotDFPlayerMini df;
+void setup() {
+  Serial.begin(115200);
+  dfSerial.begin(9600, SERIAL_8N1, 16, 17);
+  delay(1000);
+  if (!df.begin(dfSerial)) { Serial.println(&quot;DFPlayer NOT FOUND - SD card? wiring?&quot;); while (true) delay(100); }
+  df.volume(25);
+}
+void loop() { df.playFolder(1, 1); delay(5000); }</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> تسمع رسالة «آمن» بالعربي كل 5 ثواني. غيّر playFolder(2, 3) تسمع رسالة الحرارة بالأردو.</p>
+</article>
+<article class="step final" id="h6">
+  <header class="step-head">
+    <span class="num">6</span>
+    <h3>الكود الكامل للخوذة</h3>
+    <label class="done"><input type="checkbox" id="chk-h6" data-step="h6"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/hl_all.jpg" alt="الكود الكامل للخوذة" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>ما فيه أسلاك جديدة.</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// firmware/helmet_tag: copy secrets.example.h -&gt; secrets.h
+//   WIFI_SSID / WIFI_PASSWORD / API_BASE (laptop IP) / ZONE_ID / WORKER_ID / LANG_FOLDER
+// Upload firmware/helmet_tag/helmet_tag.ino
+// Serial Monitor 115200, type:
+//   t = test all    1 = caution    2 = danger    w = wind    f = fall    0 = safe</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> كل أمر يغيّر اللون والاهتزاز والصوت. ومع المحطة والـAPI شغالين، الخوذة تتبع خطر المنطقة لحالها.</p>
+</article>
+<article class="step warn" id="h7">
+  <header class="step-head">
+    <span class="num">7</span>
+    <h3>البطارية (آخر شي)</h3>
+    <label class="done"><input type="checkbox" id="chk-h7" data-step="h7"><span>خلصت</span></label>
+  </header>
+  <figure class="diagram"><img src="img/hl7.jpg" alt="البطارية (آخر شي)" loading="lazy"></figure>
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>قبل أي توصيل: البطارية على IN+/IN− حق الـMT3608، ولفّ المسمار لين الملتيميتر يقرأ 5.0V على OUT</li><li>البطارية ← TP4056 (B+ / B−)</li><li>TP4056 OUT+ ← المفتاح ← MT3608 IN+ ، و OUT− ← IN−</li><li>MT3608 OUT+ ← أحمر تحت (5V) ، OUT− ← أزرق تحت</li><li>افصل كيبل الـUSB قبل ما تشغّل المفتاح</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// No new code - helmet_tag.ino runs on the battery.
+// Charge: USB-C into the TP4056 (red = charging, blue/green = full).</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> تطفّي وتشغّل بالمفتاح، والشريحة تشتغل بدون كمبيوتر.</p>
+</article>
+  </div>
+
+  <p class="note"><b>طلع خطأ؟</b> صوّر رسالة الخطأ أو الـSerial Monitor وأرسلها لـClaude مع رقم الخطوة. وما يتطلب تنتقل للخطوة اللي بعدها إلا بعد ما ينجح «لازم تشوف».</p>
+</div>
+
+<script>
+(function(){
+  const NS=10, NH=7;
+  const tabs=[...document.querySelectorAll('.tab')];
+  function show(id){
+    tabs.forEach(t=>t.setAttribute('aria-selected', String(t.dataset.panel===id)));
+    document.getElementById('station').hidden = id!=='station';
+    document.getElementById('helmet').hidden = id!=='helmet';
+    try{ localStorage.setItem('sabq-tab', id); }catch(e){}
+    progress();
+  }
+  tabs.forEach(t=>t.addEventListener('click',()=>show(t.dataset.panel)));
+  function progress(){
+    const id = tabs.find(t=>t.getAttribute('aria-selected')==='true').dataset.panel;
+    const box = document.getElementById(id);
+    const all = box.querySelectorAll('.done input'), done = box.querySelectorAll('.done input:checked');
+    document.getElementById('progress').textContent = done.length + ' / ' + all.length + ' خطوات';
+  }
+  document.querySelectorAll('.done input').forEach(c=>{
+    let saved=false; try{ saved = localStorage.getItem('sabq-'+c.dataset.step)==='1'; }catch(e){}
+    c.checked = saved; c.closest('.step').classList.toggle('is-done', saved);
+    c.addEventListener('change',()=>{
+      c.closest('.step').classList.toggle('is-done', c.checked);
+      try{ localStorage.setItem('sabq-'+c.dataset.step, c.checked?'1':'0'); }catch(e){}
+      progress();
+    });
+  });
+  document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
+    const code=b.closest('.code').querySelector('code');
+    const done=()=>{ b.textContent='تم النسخ'; b.classList.add('copied'); setTimeout(()=>{b.textContent='نسخ'; b.classList.remove('copied');},1500); };
+    const fallback=()=>{ const r=document.createRange(); r.selectNodeContents(code); const s=getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent='اضغط Ctrl+C'; };
+    try{ navigator.clipboard.writeText(code.innerText).then(done, fallback); }catch(e){ fallback(); }
+  }));
+  let start='station'; try{ start = localStorage.getItem('sabq-tab') || 'station'; }catch(e){}
+  show(start==='helmet'?'helmet':'station');
+})();
+</script>
