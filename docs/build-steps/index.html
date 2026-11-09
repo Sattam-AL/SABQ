@@ -60,6 +60,12 @@ pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;p
 .copy.copied{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-ink)}
 .ok{margin:0;background:var(--ok-bg);color:var(--ok-ink);border-radius:8px;padding:10px 14px}
 .step.warn .ok{background:var(--warn-bg);color:var(--warn-ink)}
+.step.opt{border-style:dashed}
+.step.opt .num{background:var(--muted);color:var(--surface)}
+.alt{border:1px dashed var(--line);border-radius:8px;padding:10px 14px}
+.alt summary{cursor:pointer;font-weight:600}
+.alt .cols{margin-top:10px}
+.muted{color:var(--muted);font-size:14px;margin:8px 0 0}
 .note{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:14px 18px;color:var(--muted)}
 .note b{color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.step{transition:border-color .2s}}
@@ -72,6 +78,7 @@ pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;p
     <ul class="rules">
       <li><b>افصل الـUSB</b> قبل أي توصيل</li>
       <li>SHT31 · OLED · MPU على <b>3.3V</b> — والـLCD والـDFPlayer على 5V</li>
+      <li>الخطوات المنقّطة <b>اختيارية</b></li>
       <li>طابق الاسم المكتوب على القطعة، مو مكانها في الرسم</li>
       <li>Board: <span dir="ltr">ESP32 Dev Module</span> · Serial 115200</li>
     </ul>
@@ -103,6 +110,7 @@ void loop() {
 }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> الليد الأزرق على البورد يرمش، وSerial Monitor (115200) يكتب ESP32 OK.</p>
+  
 </article>
 <article class="step" id="s2">
   <header class="step-head">
@@ -128,6 +136,14 @@ void loop() {
 }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> تطلع حرارة الغرفة (تقريباً 20–30°C). امسك الحساس بيدك وتشوف الرقم يرتفع.</p>
+  <details class="alt"><summary>ما وصل SHT31؟ استخدم DHT11 مؤقتاً</summary><div class="cols"><section class="wires"><ul><li>DHT11 S ← D4</li><li>DHT11 + ← أحمر فوق (3.3V)</li><li>DHT11 − ← أزرق فوق</li></ul><p class="muted">في الكود الكامل station.ino خلّ USE_DHT11 = 1، ولما يوصل SHT31 غيّرها إلى 0.</p></section><section class="code"><h4>الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// DHT11 instead of SHT31 (library: &quot;DHT sensor library&quot; by Adafruit)
+#include &lt;DHT.h&gt;
+DHT dht(4, DHT11);
+void setup() { Serial.begin(115200); dht.begin(); }
+void loop() {
+  Serial.printf(&quot;T=%.1f C   H=%.0f %%\n&quot;, dht.readTemperature(), dht.readHumidity());
+  delay(2000);
+}</code></pre></section></div></details>
 </article>
 <article class="step" id="s3">
   <header class="step-head">
@@ -138,28 +154,26 @@ void loop() {
   <figure class="diagram"><img src="img/st3.jpg" alt="شاشة OLED" loading="lazy"></figure>
   <div class="cols">
     <section class="wires"><h4>١ · وصّل</h4><ul><li>OLED VCC ← أحمر فوق (3.3V)</li><li>OLED GND ← أزرق فوق</li><li>OLED SDA ← 10b</li><li>OLED SCL ← 12b</li></ul></section>
-    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 3 - OLED shows the SHT31 reading
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 3 - OLED test
 #include &lt;Wire.h&gt;
-#include &lt;Adafruit_SHT31.h&gt;
 #include &lt;Adafruit_GFX.h&gt;
 #include &lt;Adafruit_SSD1306.h&gt;
-Adafruit_SHT31 sht;
 Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
 void setup() {
   Serial.begin(115200);
   Wire.begin(21, 22);
-  sht.begin(0x44);
   if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println(&quot;OLED NOT FOUND&quot;);
 }
 void loop() {
-  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE); oled.setTextSize(2);
-  oled.setCursor(0, 0);  oled.printf(&quot;%.1fC&quot;, sht.readTemperature());
-  oled.setCursor(0, 30); oled.printf(&quot;%.0f%%&quot;, sht.readHumidity());
+  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE);
+  oled.setTextSize(2); oled.setCursor(0, 0);  oled.print(&quot;SABQ&quot;);
+  oled.setTextSize(1); oled.setCursor(0, 30); oled.printf(&quot;OLED OK  %lus&quot;, millis() / 1000);
   oled.display();
   delay(1000);
 }</code></pre></section>
   </div>
-  <p class="ok"><b>٣ · لازم تشوف:</b> الشاشة الصغيرة تعرض الحرارة والرطوبة.</p>
+  <p class="ok"><b>٣ · لازم تشوف:</b> الشاشة الصغيرة تكتب SABQ وعدّاد ثواني.</p>
+  
 </article>
 <article class="step" id="s4">
   <header class="step-head">
@@ -185,6 +199,7 @@ void loop() {
 }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> مكتوب SABQ LCD OK وعدّاد ثواني. منوّرة بدون كتابة؟ لفّ المسمار الأزرق اللي وراها.</p>
+  
 </article>
 <article class="step" id="s5">
   <header class="step-head">
@@ -205,6 +220,7 @@ void loop() {
 }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> الرقم صغير بالهدوء ويقفز لمئات لما تصفّق. لو ثابت، لفّ مسمار الحساسية في الحساس.</p>
+  
 </article>
 <article class="step" id="s6">
   <header class="step-head">
@@ -220,6 +236,7 @@ void setup() { pinMode(25, OUTPUT); }
 void loop() { tone(25, 2000, 300); delay(1000); }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> صفّارة قصيرة كل ثانية.</p>
+  
 </article>
 <article class="step" id="s7">
   <header class="step-head">
@@ -235,6 +252,7 @@ void setup() { pinMode(26, OUTPUT); }
 void loop() { digitalWrite(26, HIGH); delay(500); digitalWrite(26, LOW); delay(500); }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> الأخضر يرمش. ما يولّع؟ اقلب الليد (الرجل الطويلة جهة المقاومة).</p>
+  
 </article>
 <article class="step" id="s8">
   <header class="step-head">
@@ -253,6 +271,7 @@ void loop() {
 }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> الأخضر والأحمر يتبادلون.</p>
+  
 </article>
 <article class="step" id="s9">
   <header class="step-head">
@@ -268,12 +287,29 @@ void setup() { pinMode(33, OUTPUT); }
 void loop() { digitalWrite(33, HIGH); delay(2000); digitalWrite(33, LOW); delay(2000); }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> تسمع «تك» كل ثانيتين ويولّع ليد الريلاي.</p>
+  
 </article>
-<article class="step final" id="s10">
+<article class="step opt" id="s10">
   <header class="step-head">
     <span class="num">10</span>
-    <h3>الكود الكامل للمحطة</h3>
+    <h3>إضافات اختيارية: حساس الحركة والضوء</h3>
     <label class="done"><input type="checkbox" id="chk-s10" data-step="s10"><span>خلصت</span></label>
+  </header>
+  
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>حساس الحركة PIR: OUT ← D32 ، VCC ← أحمر تحت (5V) ، GND ← أزرق</li><li>حساس الضوء LDR: AO (أو S) ← D35 ، + ← 3.3V ، − ← GND</li><li>في station.ino غيّر USE_PIR و/أو USE_LDR إلى 1</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// No separate test needed - set in station.ino:
+#define USE_PIR 1   // someone moves in the zone while risk is HIGH -&gt; 3 beeps + &quot;KEEP OUT&quot; + dashboard alert
+#define USE_LDR 1   // OLED shows site lighting as L..%</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> وقت الخطر العالي، أي حركة قدام الـPIR تطلّع 3 صفارات و«KEEP OUT» على الـLCD، واللوحة تكتب «دخول منطقة خطرة».</p>
+  
+</article>
+<article class="step final" id="s11">
+  <header class="step-head">
+    <span class="num">11</span>
+    <h3>الكود الكامل للمحطة</h3>
+    <label class="done"><input type="checkbox" id="chk-s11" data-step="s11"><span>خلصت</span></label>
   </header>
   <figure class="diagram"><img src="img/st_all.jpg" alt="الكود الكامل للمحطة" loading="lazy"></figure>
   <div class="cols">
@@ -288,6 +324,7 @@ void loop() { digitalWrite(33, HIGH); delay(2000); digitalWrite(33, LOW); delay(
 // 4) Upload firmware/station/station.ino</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> الـOLED يكتب online ودرجة الخطر، والـLCD يقلّب NOW / +1h / +2h / +3h.</p>
+  
 </article>
   </div>
   <div class="panel" id="helmet" role="tabpanel" hidden>
@@ -306,6 +343,7 @@ void setup() { pinMode(2, OUTPUT); Serial.begin(115200); }
 void loop() { digitalWrite(2, !digitalRead(2)); Serial.println(&quot;TAG OK&quot;); delay(500); }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> الليد الأزرق يرمش وSerial يكتب TAG OK.</p>
+  
 </article>
 <article class="step" id="h2">
   <header class="step-head">
@@ -333,6 +371,7 @@ void loop() {
 }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> ثابت على الطاولة ≈ 1.00. هزّه بقوة وتشوف رقم فوق 2.5، ولو رميته على مخدة ينزل تحت 0.4.</p>
+  
 </article>
 <article class="step" id="h3">
   <header class="step-head">
@@ -354,14 +393,15 @@ void loop() {
 }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> يتغير اللون: أخضر ← أصفر ← أحمر ← أزرق. لو الألوان معكوسة بدّل أسلاك D25/D26/D27.</p>
+  
 </article>
-<article class="step" id="h4">
+<article class="step opt" id="h4">
   <header class="step-head">
     <span class="num">4</span>
-    <h3>المحرك الهزّاز</h3>
+    <h3>المحرك الهزّاز (اختياري – تخطّها لو ما عندكم ترانزستور)</h3>
     <label class="done"><input type="checkbox" id="chk-h4" data-step="h4"><span>خلصت</span></label>
   </header>
-  <figure class="diagram"><img src="img/hl4.jpg" alt="المحرك الهزّاز" loading="lazy"></figure>
+  <figure class="diagram"><img src="img/hl4.jpg" alt="المحرك الهزّاز (اختياري – تخطّها لو ما عندكم ترانزستور)" loading="lazy"></figure>
   <div class="cols">
     <section class="wires"><h4>١ · وصّل</h4><ul><li>الترانزستور S8050 (الوجه المسطّح قدامك): E=54c ، B=55c ، C=56c</li><li>مقاومة 1kΩ: 51e → 55e</li><li>سلك: 54a ← أزرق فوق ، وسلك: 59a ← أحمر فوق</li><li>الدايود 1N4148: 56d → 59d (الخط الأسود جهة 59)</li><li>المحرك: الأحمر ← 59b ، الأسود ← 56b</li><li>ESP32 D32 ← 51a</li></ul></section>
     <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 4 - vibration motor
@@ -369,6 +409,7 @@ void setup() { pinMode(32, OUTPUT); }
 void loop() { digitalWrite(32, HIGH); delay(400); digitalWrite(32, LOW); delay(1200); }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> المحرك يهتز نص ثانية كل ثانية ونص.</p>
+  
 </article>
 <article class="step" id="h5">
   <header class="step-head">
@@ -388,18 +429,42 @@ void setup() {
   Serial.begin(115200);
   dfSerial.begin(9600, SERIAL_8N1, 16, 17);
   delay(1000);
-  if (!df.begin(dfSerial)) { Serial.println(&quot;DFPlayer NOT FOUND - SD card? wiring?&quot;); while (true) delay(100); }
+  bool ok = df.begin(dfSerial);
+  if (!ok) { delay(500); ok = df.begin(dfSerial, true, false); }   // black clones (MP3-TF-16P)
+  if (!ok) { Serial.println(&quot;DFPlayer NOT FOUND - SD card? wiring? soldering?&quot;); while (true) delay(100); }
   df.volume(25);
 }
 void loop() { df.playFolder(1, 1); delay(5000); }</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> تسمع رسالة «آمن» بالعربي كل 5 ثواني. غيّر playFolder(2, 3) تسمع رسالة الحرارة بالأردو.</p>
+  
 </article>
-<article class="step final" id="h6">
+<article class="step" id="h6">
   <header class="step-head">
     <span class="num">6</span>
-    <h3>الكود الكامل للخوذة</h3>
+    <h3>زر اللمس «أنا بخير»</h3>
     <label class="done"><input type="checkbox" id="chk-h6" data-step="h6"><span>خلصت</span></label>
+  </header>
+  
+  <div class="cols">
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>حساس اللمس TTP223: SIG ← D33</li><li>VCC ← أحمر فوق (3.3V) ، GND ← أزرق فوق</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Step 6 - touch button
+void setup() { Serial.begin(115200); pinMode(33, INPUT_PULLDOWN); pinMode(26, OUTPUT); }
+void loop() {
+  bool t = digitalRead(33);
+  digitalWrite(26, t);                 // green LED on while touched
+  if (t) Serial.println(&quot;TOUCH&quot;);
+  delay(50);
+}</code></pre></section>
+  </div>
+  <p class="ok"><b>٣ · لازم تشوف:</b> لما تلمس الدائرة يولّع الأخضر ويكتب TOUCH. في الكود الكامل: بعد السقوط عند العامل 10 ثواني يلمسه ويلغي البلاغ، ووقت الخطر يلمسه عشان يأكد إنه شاف التنبيه.</p>
+  
+</article>
+<article class="step final" id="h7">
+  <header class="step-head">
+    <span class="num">7</span>
+    <h3>الكود الكامل للخوذة</h3>
+    <label class="done"><input type="checkbox" id="chk-h7" data-step="h7"><span>خلصت</span></label>
   </header>
   <figure class="diagram"><img src="img/hl_all.jpg" alt="الكود الكامل للخوذة" loading="lazy"></figure>
   <div class="cols">
@@ -408,23 +473,28 @@ void loop() { df.playFolder(1, 1); delay(5000); }</code></pre></section>
 //   WIFI_SSID / WIFI_PASSWORD / API_BASE (laptop IP) / ZONE_ID / WORKER_ID / LANG_FOLDER
 // Upload firmware/helmet_tag/helmet_tag.ino
 // Serial Monitor 115200, type:
-//   t = test all    1 = caution    2 = danger    w = wind    f = fall    0 = safe</code></pre></section>
+//   t = test all  1 = caution  2 = danger  w = wind  f = fall  k = touch  0 = safe
+// Options at the top of helmet_tag.ino:
+//   USE_MOTOR 0  (no transistor -&gt; colour + voice only)
+//   USE_TOUCH 1  (touch button on D33)</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> كل أمر يغيّر اللون والاهتزاز والصوت. ومع المحطة والـAPI شغالين، الخوذة تتبع خطر المنطقة لحالها.</p>
+  
 </article>
-<article class="step warn" id="h7">
+<article class="step warn" id="h8">
   <header class="step-head">
-    <span class="num">7</span>
-    <h3>البطارية (آخر شي)</h3>
-    <label class="done"><input type="checkbox" id="chk-h7" data-step="h7"><span>خلصت</span></label>
+    <span class="num">8</span>
+    <h3>الكهرباء المتنقلة: باور بانك (أو البطارية لاحقاً)</h3>
+    <label class="done"><input type="checkbox" id="chk-h8" data-step="h8"><span>خلصت</span></label>
   </header>
-  <figure class="diagram"><img src="img/hl7.jpg" alt="البطارية (آخر شي)" loading="lazy"></figure>
+  <figure class="diagram"><img src="img/hl7.jpg" alt="الكهرباء المتنقلة: باور بانك (أو البطارية لاحقاً)" loading="lazy"></figure>
   <div class="cols">
-    <section class="wires"><h4>١ · وصّل</h4><ul><li>قبل أي توصيل: البطارية على IN+/IN− حق الـMT3608، ولفّ المسمار لين الملتيميتر يقرأ 5.0V على OUT</li><li>البطارية ← TP4056 (B+ / B−)</li><li>TP4056 OUT+ ← المفتاح ← MT3608 IN+ ، و OUT− ← IN−</li><li>MT3608 OUT+ ← أحمر تحت (5V) ، OUT− ← أزرق تحت</li><li>افصل كيبل الـUSB قبل ما تشغّل المفتاح</li></ul></section>
-    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// No new code - helmet_tag.ino runs on the battery.
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>الأسهل: باور بانك صغير بكيبل Micro-USB في الـESP32 مباشرة، ويتثبت مع العلبة على الخوذة</li><li>طريقة البطارية تحتاج MT3608 (لو جبتوه):</li><li>قبل أي توصيل: البطارية على IN+/IN− حق الـMT3608، ولفّ المسمار لين الملتيميتر يقرأ 5.0V على OUT</li><li>البطارية ← TP4056 (B+ / B−)</li><li>TP4056 OUT+ ← المفتاح ← MT3608 IN+ ، و OUT− ← IN−</li><li>MT3608 OUT+ ← أحمر تحت (5V) ، OUT− ← أزرق تحت</li><li>افصل كيبل الـUSB قبل ما تشغّل المفتاح</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// No new code - helmet_tag.ino runs on the power bank / battery.
 // Charge: USB-C into the TP4056 (red = charging, blue/green = full).</code></pre></section>
   </div>
   <p class="ok"><b>٣ · لازم تشوف:</b> تطفّي وتشغّل بالمفتاح، والشريحة تشتغل بدون كمبيوتر.</p>
+  
 </article>
   </div>
 
@@ -433,7 +503,7 @@ void loop() { df.playFolder(1, 1); delay(5000); }</code></pre></section>
 
 <script>
 (function(){
-  const NS=10, NH=7;
+  const NS=11, NH=8;
   const tabs=[...document.querySelectorAll('.tab')];
   function show(id){
     tabs.forEach(t=>t.setAttribute('aria-selected', String(t.dataset.panel===id)));

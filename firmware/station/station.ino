@@ -21,12 +21,23 @@
 #include <LiquidCrystal_I2C.h>
 #include "secrets.h"   // WIFI_SSID, WIFI_PASSWORD, API_BASE, ZONE_ID, SITE_LAT, SITE_LON
 
+// ---------- options (1 = on, 0 = off) ----------
+#define USE_DHT11  1   // 1 = DHT11 on GPIO4 (until the SHT31 arrives), 0 = SHT31 on I2C
+#define USE_PIR    0   // 1 = PIR motion sensor on GPIO32: alarm when someone enters the zone during HIGH risk
+#define USE_LDR    0   // 1 = light sensor (LDR module AO) on GPIO35: shows site lighting %
+#if USE_DHT11
+  #include <DHT.h>     // "DHT sensor library" by Adafruit
+#endif
+
 // ---------- pins ----------
 #define PIN_SOUND   34   // sound sensor AO (input-only pin)
 #define PIN_BUZZER  25
 #define PIN_LED_G   26
 #define PIN_LED_R   27
 #define PIN_RELAY   33   // optional warning light
+#define PIN_DHT     4    // DHT11 S pin (if USE_DHT11)
+#define PIN_PIR     32   // PIR OUT (if USE_PIR)
+#define PIN_LDR     35   // LDR AO (if USE_LDR, input-only pin)
 // I2C: SDA 21, SCL 22 (shared by SHT31 0x44, OLED 0x3C, LCD 0x27)
 
 // ---------- timing ----------
@@ -36,6 +47,9 @@ const unsigned long WEATHER_MS  = 900000;   // Open-Meteo every 15 min
 const unsigned long LCD_PAGE_MS = 3000;     // bulletin page rotation
 
 Adafruit_SHT31 sht;
+#if USE_DHT11
+DHT dht(PIN_DHT, DHT11);
+#endif
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 LiquidCrystal_I2C lcd(0x27, 16, 2);   // try 0x3F if the LCD stays blank
 
@@ -46,6 +60,8 @@ int   level = -1;            // -1 unknown, 0 low, 1 medium, 2 high
 float score = NAN;
 String fcLevel[3] = {"-", "-", "-"};
 bool  sensorOk = false, online = false;
+int   lightPct = -1;                 // LDR, -1 = not used
+unsigned long lastIntrusion = 0;     // PIR cooldown
 unsigned long tRead = 0, tSend = 0, tWeather = 0, tLcd = 0;
 int lcdPage = 0;
 
@@ -54,6 +70,16 @@ int localHour() {
   struct tm t;
   if (getLocalTime(&t, 50)) return t.tm_hour;
   return 12;
+}
+
+// Temperature + humidity from SHT31 or DHT11
+bool readTH(float& t, float& h) {
+#if USE_DHT11
+  t = dht.readTemperature(); h = dht.readHumidity();
+#else
+  t = sht.readTemperature(); h = sht.readHumidity();
+#endif
+  return !isnan(t) && !isnan(h);
 }
 
 // Approximate sound level: peak-to-peak over 50 ms mapped to 40..110 dB.
@@ -154,6 +180,17 @@ bool postReading(int hour, float t, float h, float wind, int& outLevel, float& o
   return ok;
 }
 
+// Station events (e.g. someone entered the zone during HIGH risk) -> engineer dashboard
+void postEvent(const char* type) {
+  if (WiFi.status() != WL_CONNECTED) return;
+  HTTPClient http;
+  http.begin(String(API_BASE) + "/event");
+  http.addHeader("Content-Type", "application/json");
+  String body = String("{\"worker_id\":\"STATION\",\"zone_id\":\"") + ZONE_ID + "\",\"type\":\"" + type + "\"}";
+  Serial.printf("POST /event %s -> %d\n", type, http.POST(body));
+  http.end();
+}
+
 // ---------------------------------------------------------------- displays
 void drawOled() {
   oled.clearDisplay();
@@ -169,6 +206,7 @@ void drawOled() {
   oled.setTextSize(1); oled.setCursor(84, 14); oled.printf("%.0f%%", hum);
   oled.setCursor(84, 24); oled.printf("%.0fdB", noiseDb);
   oled.setCursor(0, 34); oled.printf("Wind %.0f km/h", windKmh);
+  if (lightPct >= 0) { oled.setCursor(84, 34); oled.printf("L%d%%", lightPct); }
   oled.setTextSize(2); oled.setCursor(0, 46);
   if (!isnan(score)) oled.printf("%s %.0f", levelName(level), score); else oled.print(levelName(level));
   oled.display();
@@ -194,7 +232,15 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_LED_G, OUTPUT); pinMode(PIN_LED_R, OUTPUT); pinMode(PIN_RELAY, OUTPUT);
   Wire.begin(21, 22);
+#if USE_DHT11
+  dht.begin(); delay(1500);
+  float t0, h0; sensorOk = readTH(t0, h0);
+#else
   sensorOk = sht.begin(0x44);
+#endif
+#if USE_PIR
+  pinMode(PIN_PIR, INPUT);
+#endif
   if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println("OLED not found");
   lcd.init(); lcd.backlight();
   lcd.setCursor(0, 0); lcd.print("SABQ starting..");
@@ -208,11 +254,14 @@ void loop() {
 
   if (now - tRead >= READ_MS || tRead == 0) {
     tRead = now;
-    float t = sht.readTemperature(), h = sht.readHumidity();
-    sensorOk = !isnan(t) && !isnan(h);
+    float t, h;
+    sensorOk = readTH(t, h);
     if (sensorOk) { tempC = t; hum = h; }
     else tone(PIN_BUZZER, 800, 150);          // fault beep — never pretend a value
     noiseDb = readNoiseDb();
+#if USE_LDR
+    lightPct = map(analogRead(PIN_LDR), 0, 4095, 100, 0);   // module AO is high in the dark; flip if reversed
+#endif
     if (!online) { level = localLevel(tempC, hum); score = NAN; showLevel(level); }
     drawOled();
   }
@@ -237,4 +286,14 @@ void loop() {
   }
 
   if (now - tLcd >= LCD_PAGE_MS) { tLcd = now; drawLcd(); }
+
+#if USE_PIR
+  // Restricted zone: movement detected while the zone is HIGH risk
+  if (level == 2 && digitalRead(PIN_PIR) == HIGH && now - lastIntrusion > 30000) {
+    lastIntrusion = now;
+    for (int i = 0; i < 3; i++) { tone(PIN_BUZZER, 2500, 150); delay(250); }
+    lcd.clear(); lcd.setCursor(0, 0); lcd.print("!! KEEP OUT !!"); lcd.setCursor(0, 1); lcd.print("HIGH RISK ZONE");
+    postEvent("zone_entry");
+  }
+#endif
 }

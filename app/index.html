@@ -197,9 +197,14 @@ async function pollFalls() {
     if (!r.ok) return;
     const ev = (await r.json())[0];
     if (!ev) { if (lastFall === null) lastFall = ''; return; }
-    if (ev && ev.time !== lastFall) {
-      const first = lastFall === null; lastFall = ev.time;
-      if (!first) { fall(); $('level').innerText = 'سقوط عامل ' + ev.worker_id + ' – ' + ev.zone_id + ' (' + ev.time + ')'; }
+    if (ev && ev.time + ev.type !== lastFall) {
+      const first = lastFall === null; lastFall = ev.time + ev.type;
+      if (first) return;
+      const who = ev.worker_id + ' – ' + ev.zone_id + ' (' + ev.time + ')';
+      if (ev.type === 'fall') { fall(); $('level').innerText = 'سقوط عامل ' + who; }
+      else if (ev.type === 'fall_cancelled') { $('level').innerText = 'العامل بخير – ألغى بلاغ السقوط ' + who; }
+      else if (ev.type === 'ack') { $('level').innerText = 'العامل استلم التنبيه ' + who; }
+      else if (ev.type === 'zone_entry') { $('status').className = 'status high'; $('level').innerText = 'دخول منطقة خطرة! ' + who; }
     }
   } catch (e) {}
 }

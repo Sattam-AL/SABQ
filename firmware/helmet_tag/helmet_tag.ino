@@ -2,10 +2,12 @@
 // Reads the live risk of its zone from the API and alerts the worker with:
 //   colour + blink pattern (works for colour-blind users), vibration, and voice in his language.
 // Detects falls with the MPU6050 and reports them to the engineer (POST /fall).
+// Touch button (TTP223): tap within 10 s to cancel a false fall, or tap to confirm a danger alert was seen.
+// Vibration motor is optional (USE_MOTOR) - without it the tag alerts with colour + voice.
 //
 // Libraries: DFRobotDFPlayerMini, ArduinoJson (v7). MPU6050 is read directly (no library).
 // Board: "ESP32 Dev Module"
-// Demo without WiFi: type in Serial Monitor (115200):  0 / 1 / 2 = level,  f = fall,  t = test all
+// Demo without WiFi: type in Serial Monitor (115200):  0 / 1 / 2 = level,  f = fall,  k = touch,  t = test all
 
 #include <WiFi.h>
 #include <HTTPClient.h>
@@ -22,6 +24,12 @@
 #define DF_RX      16     // ESP32 RX2  <- DFPlayer TX
 #define DF_TX      17     // ESP32 TX2  -> DFPlayer RX (through 1k)
 #define MPU_ADDR   0x68
+#define PIN_TOUCH  33     // TTP223 SIG
+
+#define USE_MOTOR  0      // 1 = vibration motor wired (S8050 + diode), 0 = colour + voice only
+#define USE_TOUCH  1      // 1 = touch button wired
+
+const unsigned long FALL_CANCEL_MS = 10000;   // time the worker has to tap "I'm OK"
 
 const unsigned long POLL_MS = 5000;
 
@@ -30,13 +38,14 @@ DFRobotDFPlayerMini df;
 bool hasDf = false, hasMpu = false, online = false;
 int level = -1;                 // -1 unknown, 0 safe, 1 caution, 2 danger
 String alertId = "001";
-unsigned long tPoll = 0, tBlink = 0, fallUntil = 0;
-bool blinkOn = false;
+unsigned long tPoll = 0, tBlink = 0, fallUntil = 0, fallPendingAt = 0;
+bool blinkOn = false, acked = false;
 
 // ---------------------------------------------------------------- outputs
 void rgb(bool r, bool g, bool b) { digitalWrite(PIN_R, r); digitalWrite(PIN_G, g); digitalWrite(PIN_B, b); }
 
 void vibrate(int pulses, int onMs) {
+  if (!USE_MOTOR) return;
   for (int i = 0; i < pulses; i++) { digitalWrite(PIN_MOTOR, HIGH); delay(onMs); digitalWrite(PIN_MOTOR, LOW); delay(150); }
 }
 
@@ -59,7 +68,7 @@ void updateLed() {
 void setLevel(int lv, const String& id) {
   if (lv == level && id == alertId) return;
   bool rising = lv > level;
-  level = lv; alertId = id;
+  level = lv; alertId = id; acked = false;
   Serial.printf("LEVEL %d  alert %s\n", level, alertId.c_str());
   if (lv == 2)      { vibrate(3, 400); say(id); }
   else if (lv == 1) { vibrate(1, 400); say(id); }
@@ -121,18 +130,56 @@ void poll() {
   http.end();
 }
 
-void reportFall() {
-  Serial.println("FALL DETECTED");
-  fallUntil = millis() + 15000;
-  vibrate(5, 250);
-  say("005");
+void postEvent(const char* path, const char* type) {
   if (WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
-  http.begin(String(API_BASE) + "/fall");
+  http.begin(String(API_BASE) + path);
   http.addHeader("Content-Type", "application/json");
-  String body = String("{\"worker_id\":\"") + WORKER_ID + "\",\"zone_id\":\"" + ZONE_ID + "\"}";
-  Serial.printf("POST /fall -> %d\n", http.POST(body));
+  String body = String("{\"worker_id\":\"") + WORKER_ID + "\",\"zone_id\":\"" + ZONE_ID + "\",\"type\":\"" + type + "\"}";
+  Serial.printf("POST %s %s -> %d\n", path, type, http.POST(body));
   http.end();
+}
+
+// Stage 1: fall detected -> alarm on the tag, worker has 10 s to tap "I'm OK"
+void startFall() {
+  if (fallPendingAt) return;
+  Serial.println("FALL DETECTED - tap the touch button within 10 s to cancel");
+  fallPendingAt = millis();
+  fallUntil = millis() + FALL_CANCEL_MS;
+  vibrate(5, 250);
+  say("005");
+  if (!USE_TOUCH) { fallPendingAt = 0; fallUntil = millis() + 15000; postEvent("/fall", "fall"); }
+}
+
+// Stage 2: no tap -> report to the engineer
+void checkFallTimeout() {
+  if (fallPendingAt && millis() - fallPendingAt >= FALL_CANCEL_MS) {
+    fallPendingAt = 0;
+    fallUntil = millis() + 15000;
+    postEvent("/fall", "fall");
+  }
+}
+
+// Touch: cancel a pending fall, or acknowledge a danger alert
+void onTouch() {
+  if (fallPendingAt) {
+    fallPendingAt = 0; fallUntil = 0;
+    Serial.println("Fall cancelled by worker (I'm OK)");
+    rgb(0, 1, 0); delay(400);
+    postEvent("/event", "fall_cancelled");
+  } else if (level >= 1 && !acked) {
+    acked = true;
+    Serial.println("Alert acknowledged by worker");
+    rgb(0, 0, 1); delay(300);
+    postEvent("/event", "ack");
+  }
+}
+
+bool touched() {               // rising edge of the TTP223 output
+  static bool last = false;
+  bool now = USE_TOUCH && digitalRead(PIN_TOUCH) == HIGH;
+  bool edge = now && !last; last = now;
+  return edge;
 }
 
 // ---------------------------------------------------------------- setup / loop
@@ -145,11 +192,13 @@ void selfTest() {
 void setup() {
   Serial.begin(115200); delay(800);
   pinMode(PIN_R, OUTPUT); pinMode(PIN_G, OUTPUT); pinMode(PIN_B, OUTPUT); pinMode(PIN_MOTOR, OUTPUT);
+  pinMode(PIN_TOUCH, INPUT_PULLDOWN);
   Wire.begin(21, 22);
   hasMpu = mpuBegin();
   dfSerial.begin(9600, SERIAL_8N1, DF_RX, DF_TX);
   delay(1000);                                   // DFPlayer needs time after power-up
   hasDf = df.begin(dfSerial);
+  if (!hasDf) { delay(500); hasDf = df.begin(dfSerial, true, false); }   // some black clones (MP3-TF-16P) need no-ACK mode
   if (hasDf) df.volume(25);                      // 0..30
   Serial.printf("MPU6050 %s · DFPlayer %s\n", hasMpu ? "OK" : "NOT FOUND", hasDf ? "OK" : "NOT FOUND (check SD card + wiring)");
   selfTest();
@@ -159,7 +208,9 @@ void setup() {
 void loop() {
   unsigned long now = millis();
   if (now - tPoll >= POLL_MS || tPoll == 0) { tPoll = now; poll(); }
-  if (hasMpu && checkFall()) reportFall();
+  if (hasMpu && checkFall()) startFall();
+  checkFallTimeout();
+  if (touched()) onTouch();
 
   if (Serial.available()) {                      // demo / test commands
     char c = Serial.read();
@@ -167,7 +218,8 @@ void loop() {
     if (c == '1') setLevel(1, "002");
     if (c == '2') setLevel(2, "003");
     if (c == 'w') setLevel(2, "004");
-    if (c == 'f') reportFall();
+    if (c == 'f') startFall();
+    if (c == 'k') onTouch();          // same as tapping the touch button
     if (c == 't') selfTest();
   }
   updateLed();

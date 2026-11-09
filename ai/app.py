@@ -185,6 +185,12 @@ def report_fall(e: FallEvent):
     return {"message": "received", **ev}
 
 
+# 10. Other events: zone_entry (station PIR), ack / fall_cancelled (helmet touch button)
+@app.post("/event")
+def report_event(e: FallEvent):
+    return report_fall(e)
+
+
 @app.get("/events")
 def list_events(limit: int = 20):
     return events[-limit:][::-1]

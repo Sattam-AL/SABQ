@@ -6,6 +6,11 @@ ESP32 + SHT31 + sound sensor + OLED 0.96" + LCD 1602 (I2C) + buzzer + LEDs (+ op
 - **LCD 1602 — site bulletin**: rotates every 3 s → `Zone Z-B NOW` · `Forecast 14:00` · `15:00` · `16:00`. Forecast = Open-Meteo hourly temperature/wind sent through the AI model.
 - Works **offline** (heat-index thresholds) when the API is unreachable; OLED shows `local`.
 
+## Options (top of station.ino)
+- `USE_DHT11 1` – DHT11 on GPIO4 until the SHT31 arrives (needs *DHT sensor library*).
+- `USE_PIR 1` – PIR on GPIO32: movement during HIGH risk → 3 beeps, `KEEP OUT` on the LCD, `zone_entry` on the dashboard.
+- `USE_LDR 1` – LDR AO on GPIO35: lighting % on the OLED.
+
 ## Wiring
 
 | Part | ESP32 pin |
