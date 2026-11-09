@@ -1,4 +1,4 @@
-# Site Station (Sattam + Omar)
+# Site Station
 
 ESP32 + SHT31 + sound sensor + OLED 0.96" + LCD 1602 (I2C) + buzzer + LEDs (+ optional warning light).
 

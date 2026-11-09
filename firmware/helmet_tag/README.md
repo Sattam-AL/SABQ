@@ -1,4 +1,4 @@
-# Helmet Tag (Omar + Sattam)
+# Helmet Tag
 
 Wiring: `hardware/wiring/SABQ_helmet_wiring.png` · Case: `hardware/helmet-tag/`
 
