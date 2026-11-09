@@ -11,7 +11,7 @@
 
 ✅ الـESP32 يظهر له Port، وكود Blink يشتغل.
 
-> **خيارات الكود:** في `station.ino` ← `USE_DHT11` (1 لين يوصل SHT31) · `USE_PIR` · `USE_LDR`. وفي `helmet_tag.ino` ← `USE_MOTOR 0` (بدون ترانزستور: ضوء + صوت) · `USE_TOUCH 1` (زر «أنا بخير» على D33).
+> **خيارات الكود:** في `station.ino` ← `USE_DHT11` (1 لين يوصل SHT31) · `USE_PIR` (حركة على D32 = إنذار دخول منطقة خطرة) · `USE_LDR` (ضوء على D35، أقل من 20% يرفع الخطر) · `USE_JOY` (جويستيك للعرض: VRy على D39، SW على D13، +5V على **3.3V**؛ ضغطة = DEMO، فوق/تحت = الحرارة ±2°). وفي `helmet_tag.ino` ← `USE_MOTOR 0` (بدون ترانزستور: ضوء + صوت) · `USE_TOUCH 1` (زر «أنا بخير» على D33).
 
 ## المرحلة 1 – محطة الموقع على البريدبورد
 1. وصّل حسب `hardware/wiring/SABQ_station_wiring.png`.

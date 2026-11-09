@@ -292,17 +292,18 @@ void loop() { digitalWrite(33, HIGH); delay(2000); digitalWrite(33, LOW); delay(
 <article class="step opt" id="s10">
   <header class="step-head">
     <span class="num">10</span>
-    <h3>إضافات اختيارية: حساس الحركة والضوء</h3>
+    <h3>إضافات: الحركة والضوء والجويستيك (مفعّلة في الكود)</h3>
     <label class="done"><input type="checkbox" id="chk-s10" data-step="s10"><span>خلصت</span></label>
   </header>
   
   <div class="cols">
-    <section class="wires"><h4>١ · وصّل</h4><ul><li>حساس الحركة PIR: OUT ← D32 ، VCC ← أحمر تحت (5V) ، GND ← أزرق</li><li>حساس الضوء LDR: AO (أو S) ← D35 ، + ← 3.3V ، − ← GND</li><li>في station.ino غيّر USE_PIR و/أو USE_LDR إلى 1</li></ul></section>
-    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// No separate test needed - set in station.ino:
-#define USE_PIR 1   // someone moves in the zone while risk is HIGH -&gt; 3 beeps + &quot;KEEP OUT&quot; + dashboard alert
-#define USE_LDR 1   // OLED shows site lighting as L..%</code></pre></section>
+    <section class="wires"><h4>١ · وصّل</h4><ul><li>حساس الحركة PIR: OUT ← D32 ، VCC ← أحمر تحت (5V) ، GND ← أزرق</li><li>حساس الضوء LDR: S ← D35 ، الرجل الوسطى (+) ← 3.3V ، − ← GND</li><li>الجويستيك: VRy ← D39 (مكتوب عليها VN) ، SW ← D13 ، +5V ← 3.3V (مو 5V!) ، GND ← أزرق</li><li>أي قطعة ما وصّلتها: غيّر خيارها في station.ino إلى 0 (USE_PIR / USE_LDR / USE_JOY)</li></ul></section>
+    <section class="code"><h4>٢ · ارفع الكود <button class="copy" type="button">نسخ</button></h4><pre dir="ltr"><code>// Options at the top of station.ino (1 = on, 0 = off):
+#define USE_PIR 1   // movement in the zone while risk is HIGH -&gt; 3 beeps + &quot;KEEP OUT&quot; + dashboard alert
+#define USE_LDR 1   // lighting % on OLED, sent to the AI: below 20% raises LOW to MEDIUM, LCD shows DARK
+#define USE_JOY 1   // press = DEMO on/off, push up/down = temperature +/- 2C, sends every 10 s</code></pre></section>
   </div>
-  <p class="ok"><b>٣ · لازم تشوف:</b> وقت الخطر العالي، أي حركة قدام الـPIR تطلّع 3 صفارات و«KEEP OUT» على الـLCD، واللوحة تكتب «دخول منطقة خطرة».</p>
+  <p class="ok"><b>٣ · لازم تشوف:</b> غطّ حساس الضوء بيدك ← يطلع DARK والخطر يرتفع. اضغط الجويستيك ← DEMO، ادفعه لفوق ← الحرارة ترتفع والخطر يصير HIGH. بعدها تحرّك قدام الـPIR ← 3 صفارات و«KEEP OUT».</p>
   
 </article>
 <article class="step final" id="s11">

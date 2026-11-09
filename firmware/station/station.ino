@@ -23,8 +23,9 @@
 
 // ---------- options (1 = on, 0 = off) ----------
 #define USE_DHT11  1   // 1 = DHT11 on GPIO4 (until the SHT31 arrives), 0 = SHT31 on I2C
-#define USE_PIR    0   // 1 = PIR motion sensor on GPIO32: alarm when someone enters the zone during HIGH risk
-#define USE_LDR    0   // 1 = light sensor (LDR module AO) on GPIO35: shows site lighting %
+#define USE_PIR    1   // 1 = PIR motion sensor on GPIO32: alarm when someone enters the zone during HIGH risk
+#define USE_LDR    1   // 1 = light sensor (LDR module) on GPIO35: lighting % on OLED + sent to the AI (dark raises risk)
+#define USE_JOY    1   // 1 = joystick demo mode: press to toggle DEMO, push up/down to raise/lower temperature
 #if USE_DHT11
   #include <DHT.h>     // "DHT sensor library" by Adafruit
 #endif
@@ -37,7 +38,9 @@
 #define PIN_RELAY   33   // optional warning light
 #define PIN_DHT     4    // DHT11 S pin (if USE_DHT11)
 #define PIN_PIR     32   // PIR OUT (if USE_PIR)
-#define PIN_LDR     35   // LDR AO (if USE_LDR, input-only pin)
+#define PIN_LDR     35   // LDR S/AO (if USE_LDR, input-only pin)
+#define PIN_JOY_Y   39   // joystick VRy (VN pin, input-only) - joystick +5V pin goes to 3.3V!
+#define PIN_JOY_SW  13   // joystick SW
 // I2C: SDA 21, SCL 22 (shared by SHT31 0x44, OLED 0x3C, LCD 0x27)
 
 // ---------- timing ----------
@@ -62,6 +65,8 @@ String fcLevel[3] = {"-", "-", "-"};
 bool  sensorOk = false, online = false;
 int   lightPct = -1;                 // LDR, -1 = not used
 unsigned long lastIntrusion = 0;     // PIR cooldown
+bool  demo = false;                  // joystick demo mode
+float demoOffset = 0;                // added to the real temperature in demo mode
 unsigned long tRead = 0, tSend = 0, tWeather = 0, tLcd = 0;
 int lcdPage = 0;
 
@@ -162,6 +167,7 @@ bool postReading(int hour, float t, float h, float wind, int& outLevel, float& o
   doc["noise_db"]    = noiseDb;    // ignored by the API until then
   doc["wind_speed"]  = wind;
   doc["forecast"]    = forecast;   // forecast hours are not stored as the live zone status
+  if (lightPct >= 0 && !forecast) doc["light"] = lightPct;
   String body; serializeJson(doc, body);
   int code = http.POST(body);
   bool ok = false;
@@ -196,7 +202,7 @@ void drawOled() {
   oled.clearDisplay();
   oled.setTextColor(SSD1306_WHITE);
   oled.setTextSize(1); oled.setCursor(0, 0);
-  oled.printf("SABQ  %s  %s", ZONE_ID, online ? "online" : "local");
+  oled.printf("SABQ %s %s%s", ZONE_ID, online ? "online" : "local", demo ? " DEMO" : "");
   if (!sensorOk) {
     oled.setTextSize(2); oled.setCursor(0, 24); oled.print("SENSOR");
     oled.setCursor(0, 44); oled.print("FAULT!");
@@ -217,6 +223,7 @@ void drawLcd() {
   if (lcdPage == 0) {
     lcd.setCursor(0, 0); lcd.printf("Zone %s NOW", ZONE_ID);
     lcd.setCursor(0, 1); lcd.printf("%-6s %.0fC", levelName(level), tempC);
+    if (lightPct >= 0 && lightPct < 20) { lcd.setCursor(11, 0); lcd.print("DARK"); }
   } else {
     int i = lcdPage - 1;
     lcd.setCursor(0, 0); lcd.printf("Forecast %02d:00", fcHour[i] < 0 ? 0 : fcHour[i]);
@@ -239,7 +246,10 @@ void setup() {
   sensorOk = sht.begin(0x44);
 #endif
 #if USE_PIR
-  pinMode(PIN_PIR, INPUT);
+  pinMode(PIN_PIR, INPUT_PULLDOWN);
+#endif
+#if USE_JOY
+  pinMode(PIN_JOY_SW, INPUT_PULLUP);
 #endif
   if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println("OLED not found");
   lcd.init(); lcd.backlight();
@@ -256,6 +266,15 @@ void loop() {
     tRead = now;
     float t, h;
     sensorOk = readTH(t, h);
+#if USE_JOY
+    if (demo) {
+      int y = analogRead(PIN_JOY_Y);                 // centre ~1900
+      if (y < 800)  demoOffset += 2.0;               // push up   -> hotter
+      if (y > 3200) demoOffset -= 2.0;               // push down -> cooler
+      demoOffset = constrain(demoOffset, -10, 25);
+      t += demoOffset;
+    }
+#endif
     if (sensorOk) { tempC = t; hum = h; }
     else tone(PIN_BUZZER, 800, 150);          // fault beep — never pretend a value
     noiseDb = readNoiseDb();
@@ -268,7 +287,18 @@ void loop() {
 
   if (now - tWeather >= WEATHER_MS) { tWeather = now; connectWiFi(); fetchWeather(); }
 
-  if ((now - tSend >= SEND_MS || tSend == 0) && sensorOk) {
+#if USE_JOY
+  static bool lastSw = HIGH;
+  bool sw = digitalRead(PIN_JOY_SW);
+  if (lastSw == HIGH && sw == LOW) {               // press -> toggle demo mode
+    demo = !demo; demoOffset = 0; tSend = 0;
+    tone(PIN_BUZZER, demo ? 1500 : 900, 120);
+    Serial.printf("DEMO mode %s\n", demo ? "ON" : "OFF");
+  }
+  lastSw = sw;
+#endif
+
+  if ((now - tSend >= (demo ? 10000UL : SEND_MS) || tSend == 0) && sensorOk) {
     tSend = now;
     connectWiFi();
     int lv; float sc; String nm;

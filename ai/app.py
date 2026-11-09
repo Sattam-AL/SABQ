@@ -98,6 +98,7 @@ class StationReading(BaseModel):
     vibration: float = Field(..., ge=0, le=10)
     wind_speed: float = Field(..., ge=0)
     forecast: bool = False      # True = Open-Meteo forecast hour (not stored as live status)
+    light: float | None = None  # site lighting 0-100 % from the station LDR (optional)
 
 
 def pick_alert(d, risk_level):
@@ -146,6 +147,10 @@ def receive_reading(r: StationReading):
     }
 
     risk_level = result["risk_level"]
+    # Expert rule on top of the model: poor lighting raises a LOW zone to MEDIUM
+    low_light = r.light is not None and r.light < 20
+    if low_light and risk_level == "low":
+        risk_level = "medium"
     level = level_map[risk_level]
 
     out = {
@@ -154,6 +159,7 @@ def receive_reading(r: StationReading):
         "risk_level": risk_level,
         "risk_score": result["risk_score"],
         "alert_id": pick_alert(combined, risk_level),
+        "low_light": low_light,
     }
     if not r.forecast:
         live_status[r.zone_id] = {**out, "temperature": r.temperature, "humidity": r.humidity,
