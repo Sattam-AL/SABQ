@@ -171,10 +171,44 @@ def receive_reading(r: StationReading):
 
 # 8. Helmet tags poll the live level of their zone
 @app.get("/status/{zone_id}")
-def zone_status(zone_id: str):
+def zone_status(zone_id: str, worker_id: str | None = None):
     if zone_id not in live_status:
         raise HTTPException(status_code=404, detail="No live reading for this zone yet")
-    return live_status[zone_id]
+    out = dict(live_status[zone_id])
+    w = workers.get(worker_id) if worker_id else None
+    if w:
+        out["lang"] = w["lang"]          # SD folder chosen on the website (1 ar, 2 ur, 3 hi, 4 bn, 5 ne, 6 en)
+        out["assigned_zone"] = w["zone_id"]
+    return out
+
+
+# 8b. All zones at once (site website / CAD plan)
+@app.get("/status-all")
+def status_all():
+    return {"zones": {z: {**zone_data.get(z, {}), **live_status.get(z, {})} for z in set(zone_data) | set(live_status)},
+            "workers": list(workers.values())}
+
+
+# 8c. Workers: language + zone set from the website, read by the helmet tag
+class Worker(BaseModel):
+    worker_id: str
+    name: str = ""
+    zone_id: str = "Z-B"
+    lang: int = Field(1, ge=1, le=6)
+
+
+workers = {}
+
+
+@app.post("/worker")
+def save_worker(w: Worker):
+    workers[w.worker_id] = w.model_dump()
+    return workers[w.worker_id]
+
+
+@app.get("/workers")
+def list_workers():
+    return list(workers.values())
 
 
 # 9. Helmet tag reports a fall

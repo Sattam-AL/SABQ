@@ -38,6 +38,8 @@ DFRobotDFPlayerMini df;
 bool hasDf = false, hasMpu = false, online = false;
 int level = -1;                 // -1 unknown, 0 safe, 1 caution, 2 danger
 String alertId = "001";
+int    langFolder = LANG_FOLDER;   // can be changed live from the website (site.html)
+String zone = ZONE_ID;             // can be re-assigned from the website
 unsigned long tPoll = 0, tBlink = 0, fallUntil = 0, fallPendingAt = 0;
 bool blinkOn = false, acked = false;
 
@@ -50,8 +52,8 @@ void vibrate(int pulses, int onMs) {
 }
 
 void say(const String& id) {             // /<LANG_FOLDER>/<id>.mp3 on the SD card
-  Serial.printf("voice %02d/%s.mp3\n", LANG_FOLDER, id.c_str());
-  if (hasDf) df.playFolder(LANG_FOLDER, id.toInt());
+  Serial.printf("voice %02d/%s.mp3\n", langFolder, id.c_str());
+  if (hasDf) df.playFolder(langFolder, id.toInt());
 }
 
 // green solid · yellow slow blink (1 Hz) · red fast blink (4 Hz) · fall = red/blue flash · blue blink = no connection
@@ -115,12 +117,20 @@ void poll() {
   connectWiFi();
   if (WiFi.status() != WL_CONNECTED) { online = false; return; }
   HTTPClient http;
-  http.begin(String(API_BASE) + "/status/" + ZONE_ID);
+  http.begin(String(API_BASE) + "/status/" + zone + "?worker_id=" + WORKER_ID);
   int code = http.GET();
   if (code == 200) {
     JsonDocument d;
     if (!deserializeJson(d, http.getString())) {
       online = true;
+      int lf = d["lang"] | langFolder;                          // language chosen on the website
+      if (lf != langFolder) {
+        langFolder = lf;
+        Serial.printf("Language changed from website -> folder %02d\n", langFolder);
+        say(level >= 1 ? alertId : String("001"));             // repeat the current message in the new language
+      }
+      const char* az = d["assigned_zone"] | (const char*)nullptr;
+      if (az && zone != az) { zone = az; Serial.printf("Zone re-assigned -> %s\n", az); }
       setLevel(d["level"] | 0, String((const char*)(d["alert_id"] | "006")));
     }
   } else {
@@ -135,7 +145,7 @@ void postEvent(const char* path, const char* type) {
   HTTPClient http;
   http.begin(String(API_BASE) + path);
   http.addHeader("Content-Type", "application/json");
-  String body = String("{\"worker_id\":\"") + WORKER_ID + "\",\"zone_id\":\"" + ZONE_ID + "\",\"type\":\"" + type + "\"}";
+  String body = String("{\"worker_id\":\"") + WORKER_ID + "\",\"zone_id\":\"" + zone + "\",\"type\":\"" + type + "\"}";
   Serial.printf("POST %s %s -> %d\n", path, type, http.POST(body));
   http.end();
 }

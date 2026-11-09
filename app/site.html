@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سَبْق – المخطط الحي</title>
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--line:#22304d;--ink:#e6edf7;--muted:#8fa0bd;--cad:#7f93b8;--accent:#f0b429;
+  --low:#22c55e;--med:#f59e0b;--high:#ef4444;--none:#64748b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:22px;color:var(--accent)}
+header .sub{color:var(--muted);font-size:14px}
+header .grow{flex:1}
+header input[type=text]{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;width:220px;direction:ltr}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.chip{font-size:13px;padding:3px 10px;border-radius:999px;background:#3b2a07;color:#fcd34d}
+.chip.on{background:#063b2a;color:#6ee7b7}
+main{display:grid;grid-template-columns:1fr 360px;min-height:0}
+#plan{position:relative;min-width:0;min-height:0}
+#plan svg{width:100%;height:100%;display:block;background:radial-gradient(circle at 50% 40%,#0f1a2f,#0b1220)}
+.legend{position:absolute;bottom:14px;left:14px;display:flex;gap:12px;background:rgba(18,27,46,.9);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-2px;background:var(--c)}
+.hint{position:absolute;top:14px;left:14px;background:rgba(18,27,46,.9);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--muted);max-width:360px}
+aside{border-inline-start:1px solid var(--line);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+aside h2{margin:0 0 8px;font-size:16px;color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.zone{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.zone:last-child{border-bottom:0}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--none);flex:none}
+.zone b{min-width:44px}
+.zone .meta{color:var(--muted);font-size:13px;flex:1}
+.w{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.w:last-child{border-bottom:0}
+.w .name{font-weight:600}
+.w .zid{color:var(--muted);font-size:12px}
+select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:5px 8px;font:inherit;font-size:14px}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.add input{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;min-width:0}
+.ev{font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ev.fall{color:#fca5a5}.ev.zone_entry{color:#fdba74}.ev.ack,.ev.fall_cancelled{color:#86efac}
+@keyframes pulse{0%{r:1.2;opacity:1}100%{r:6;opacity:0}}
+.pulse{animation:pulse 1.2s ease-out infinite;fill:none;stroke:#ef4444;stroke-width:.5}
+@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:60vh auto}aside{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>سَبْق · المخطط الحي</h1>
+  <span class="sub">مخطط الموقع من أوتوكاد + درجة الخطر لكل منطقة مباشرة</span>
+  <span class="grow"></span>
+  <span id="conn" class="chip">غير متصل</span>
+  <input type="text" id="api" value="http://localhost:8000" aria-label="عنوان API">
+  <label class="btn" for="dxf">فتح مخطط أوتوكاد (DXF)</label>
+  <input type="file" id="dxf" accept=".dxf" hidden>
+</header>
+<main>
+  <section id="plan">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="hint" id="hint">المناطق تُقرأ من طبقات المخطط: ZONE_A ← Z-A ، ZONE_B ← Z-B ، ZONE_C ← Z-C. في أوتوكاد: ارسم حدود كل منطقة على طبقتها ثم Save As ← DXF.</div>
+    <div class="legend"><span style="--c:var(--low)">منخفض</span><span style="--c:var(--med)">متوسط</span><span style="--c:var(--high)">عالي</span><span style="--c:var(--none)">بدون قراءة</span></div>
+  </section>
+  <aside>
+    <div class="card"><h2>المناطق</h2><div id="zones"></div></div>
+    <div class="card">
+      <h2>العمال ولغة التنبيه</h2>
+      <div id="workers"></div>
+      <div class="add" style="margin-top:10px">
+        <input id="wid" placeholder="رقم العامل W-08">
+        <input id="wname" placeholder="الاسم">
+        <select id="wzone"></select>
+        <select id="wlang"></select>
+        <button class="btn" id="wadd" style="grid-column:1/-1">إضافة / تحديث عامل</button>
+      </div>
+    </div>
+    <div class="card"><h2>آخر الأحداث</h2><div id="events"><div class="ev" style="color:var(--muted)">لا أحداث بعد</div></div></div>
+  </aside>
+</main>
+<script src="vendor/dxf-parser.js"></script>
+<script src="cad/site_plan.js"></script>
+<script>
+const LANGS = {1:"العربية",2:"اردو",3:"हिन्दी",5:"नेपाली",6:"English"};   // 4 = Bengali: no recorded audio yet
+const LEVEL = {0:["منخفض","--low"],1:["متوسط","--med"],2:["عالي","--high"]};
+const EVT = {fall:"سقوط عامل",fall_cancelled:"العامل بخير – أُلغي البلاغ",ack:"العامل استلم التنبيه",zone_entry:"دخول منطقة خطرة"};
+const $ = id => document.getElementById(id);
+const svg = $("svg"); const NS = "http://www.w3.org/2000/svg";
+let zoneShapes = {}, zoneIds = [], state = {zones:{},workers:[]};
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const api = () => $("api").value.replace(/\/$/, "");
+
+// ---------- DXF -> SVG ----------
+function zoneIdFromLayer(layer){ const m = /^ZONE[_\- ]?([A-Z0-9]+)$/i.exec(layer||""); return m ? "Z-" + m[1].toUpperCase() : null; }
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent||svg).appendChild(e); return e; }
+function drawDxf(text){
+  const Parser = window.DxfParser.default || window.DxfParser;
+  const dxf = new Parser().parseSync(text);
+  svg.innerHTML = ""; zoneShapes = {};
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  const grow=(x,y)=>{minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)};
+  for (const e of dxf.entities){
+    if (e.vertices) e.vertices.forEach(v=>grow(v.x,v.y));
+    if (e.center && e.radius){ grow(e.center.x-e.radius,e.center.y-e.radius); grow(e.center.x+e.radius,e.center.y+e.radius); }
+    if (e.startPoint) grow(e.startPoint.x,e.startPoint.y);
+  }
+  const pad = (maxX-minX)*0.04, W = maxX-minX+2*pad, H = maxY-minY+2*pad;
+  svg.setAttribute("viewBox", `${minX-pad} ${-(maxY+pad)} ${W} ${H}`);
+  const sw = W/900;
+  const gZ = el("g",{}), gC = el("g",{}), gT = el("g",{}), gL = el("g",{id:"labels"});
+  for (const e of dxf.entities){
+    const z = zoneIdFromLayer(e.layer);
+    const stroke = z ? "#cbd5e1" : css("--cad");
+    const base = {fill:"none", stroke, "stroke-width": (z?1.6:1)*sw, "vector-effect":"non-scaling-stroke"};
+    let shape = null, parent = z ? gZ : gC;
+    if ((e.type==="LWPOLYLINE"||e.type==="POLYLINE") && e.vertices){
+      const pts = e.vertices.map(v=>`${v.x},${-v.y}`).join(" ");
+      shape = el(e.shape||z ? "polygon" : "polyline", {...base, points: pts}, parent);
+    } else if (e.type==="LINE" && e.vertices){
+      shape = el("line", {...base, x1:e.vertices[0].x, y1:-e.vertices[0].y, x2:e.vertices[1].x, y2:-e.vertices[1].y}, parent);
+    } else if (e.type==="CIRCLE"){
+      shape = el("circle", {...base, cx:e.center.x, cy:-e.center.y, r:e.radius}, parent);
+    } else if (e.type==="ARC"){
+      const a0=e.startAngle, a1=e.endAngle, r=e.radius, cx=e.center.x, cy=e.center.y;
+      const p0=[cx+r*Math.cos(a0), -(cy+r*Math.sin(a0))], p1=[cx+r*Math.cos(a1), -(cy+r*Math.sin(a1))];
+      let sweep=(a1-a0+2*Math.PI)%(2*Math.PI);
+      shape = el("path", {...base, d:`M${p0} A${r},${r} 0 ${sweep>Math.PI?1:0} 0 ${p1}`}, parent);
+    } else if ((e.type==="TEXT"||e.type==="MTEXT") && (e.startPoint||e.position)){
+      const p = e.startPoint||e.position, h = e.textHeight||e.height||1;
+      if (z) continue;                       // zone names are drawn by the live labels
+      const t = el("text", {x:p.x, y:-p.y, "font-size":h, fill:css("--muted"), "font-family":"Segoe UI,Arial", direction:"ltr"}, gT);
+      t.textContent = (e.text||"").replace(/\\P/g," ").replace(/\{|\}/g,"");
+    }
+    if (z && shape && (shape.tagName==="polygon"||shape.tagName==="circle")){
+      (zoneShapes[z] = zoneShapes[z] || []).push(shape);
+    }
+  }
+  zoneIds = Object.keys(zoneShapes).sort();
+  // live labels at each zone centre
+  for (const z of zoneIds){
+    const b = zoneShapes[z][0].getBBox();
+    const g = el("g", {id:"lab-"+z, transform:`translate(${b.x+b.width/2},${b.y+b.height/2})`}, gL);
+    const fs = Math.max(W, H)/58;
+    el("rect", {x:-fs*3.4, y:-fs*1.2, width:fs*6.8, height:fs*2.6, rx:fs*.4, fill:"rgba(11,18,32,.85)", stroke:"#334155", "stroke-width":sw}, g);
+    const t1 = el("text", {y:-fs*.05, "text-anchor":"middle", "font-size":fs, "font-weight":700, fill:"#fff", "font-family":"Segoe UI,Arial", direction:"ltr"}, g); t1.textContent = z;
+    const t2 = el("text", {y:fs*1, "text-anchor":"middle", "font-size":fs*.72, fill:"#cbd5e1", "font-family":"Segoe UI,Tahoma", class:"sub"}, g); t2.textContent = "—";
+    el("circle", {class:"pulse", r:1, cx:0, cy:0, style:"display:none"}, g);
+  }
+  fillZoneSelect(); paint();
+}
+
+// ---------- live state ----------
+function paint(){
+  for (const z of zoneIds){
+    const s = state.zones[z], lv = s && s.level !== undefined ? s.level : null;
+    const color = lv === null ? css("--none") : css(LEVEL[lv][1]);
+    zoneShapes[z].forEach(sh => { sh.setAttribute("fill", color); sh.setAttribute("fill-opacity", lv===2 ? .45 : .28); sh.setAttribute("stroke", color); });
+    const lab = document.querySelector(`#lab-${z} .sub`);
+    if (lab) lab.textContent = s && s.level!==undefined ? `${LEVEL[lv][0]} · ${Math.round(s.risk_score)} · \u200E${Math.round(s.temperature)}°C\u200E` : "بدون قراءة";
+  }
+  $("zones").innerHTML = zoneIds.map(z=>{
+    const s = state.zones[z]||{}, lv = s.level;
+    const c = lv===undefined ? "var(--none)" : `var(${LEVEL[lv][1]})`;
+    const meta = lv===undefined ? (s.work_type ? `مُسجّلة (${s.work_type}) – بانتظار المحطة` : "غير مُسجّلة") :
+      `${LEVEL[lv][0]} ${Math.round(s.risk_score)} · \u200E${Math.round(s.temperature)}°C\u200E · رياح ${Math.round(s.wind_speed)} كم/س${s.low_light?" · إضاءة ضعيفة":""} · ${s.time||""}`;
+    return `<div class="zone"><span class="dot" style="background:${c}"></span><b dir="ltr">${z}</b><span class="meta">${meta}</span></div>`;
+  }).join("") || '<div style="color:var(--muted)">لا توجد طبقات ZONE_ في المخطط</div>';
+  $("workers").innerHTML = state.workers.map(w=>`
+    <div class="w"><div><div class="name">${w.name||w.worker_id}</div><div class="zid" dir="ltr">${w.worker_id} · ${w.zone_id}</div></div>
+    <select data-w="${w.worker_id}" aria-label="لغة ${w.worker_id}">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${+k===w.lang?"selected":""}>${v}</option>`).join("")}</select></div>`).join("")
+    || '<div style="color:var(--muted)">أضف عامل وحدّد لغة تنبيهه، والخوذة تتبعها مباشرة.</div>';
+  document.querySelectorAll("#workers select").forEach(s=>s.onchange=()=>{
+    const w = state.workers.find(x=>x.worker_id===s.dataset.w); saveWorker({...w, lang:+s.value});
+  });
+}
+async function saveWorker(w){
+  try{ await fetch(api()+"/worker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(w)}); poll(); }catch(e){}
+}
+function fillZoneSelect(){ $("wzone").innerHTML = zoneIds.map(z=>`<option>${z}</option>`).join(""); }
+$("wlang").innerHTML = Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("wadd").onclick = ()=>{ const id=$("wid").value.trim(); if(!id) return; saveWorker({worker_id:id,name:$("wname").value.trim(),zone_id:$("wzone").value,lang:+$("wlang").value}); };
+
+let lastEv = null;
+async function poll(){
+  try{
+    const r = await fetch(api()+"/status-all"); if(!r.ok) throw 0;
+    state = await r.json(); $("conn").textContent="متصل"; $("conn").className="chip on";
+    const ev = await (await fetch(api()+"/events?limit=6")).json();
+    $("events").innerHTML = ev.length ? ev.map(e=>`<div class="ev ${e.type}">${e.time} · ${EVT[e.type]||e.type} · <span dir="ltr">${e.worker_id} ${e.zone_id}</span></div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث بعد</div>';
+    const top = ev[0], key = top ? top.time+top.type : "";
+    document.querySelectorAll(".pulse").forEach(p=>p.style.display="none");
+    if (top && (top.type==="fall"||top.type==="zone_entry")){
+      const p = document.querySelector(`#lab-${top.zone_id} .pulse`); if (p) p.style.display="";
+    }
+    lastEv = key;
+  }catch(e){ $("conn").textContent="غير متصل"; $("conn").className="chip"; }
+  paint();
+}
+$("dxf").onchange = e => { const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ drawDxf(rd.result); $("hint").textContent = "المخطط: "+f.name; }catch(err){ $("hint").textContent="تعذّر قراءة الملف. احفظه من أوتوكاد بصيغة DXF (ASCII)."; } }; rd.readAsText(f); };
+try{ const saved = localStorage.getItem("sabq-api"); if (saved) $("api").value = saved; }catch(e){}
+$("api").onchange = ()=>{ try{ localStorage.setItem("sabq-api",$("api").value) }catch(e){}; poll(); };
+drawDxf(window.SAMPLE_DXF);
+poll(); setInterval(poll, 3000);
+</script>
+</body>
+</html>

@@ -36,3 +36,10 @@ Translations must be checked by native speakers before the demo.
 ## Open items
 - `vibration` is sent as 0 until Aryam & Sattam agree on noise vs. helmet MPU6050.
 - Bengali audio recording.
+
+## site.html – live AutoCAD site plan
+- Opens the site plan exported from **AutoCAD as DXF** (button «فتح مخطط أوتوكاد»). A sample plan is built in (`cad/site_plan.dxf`, made by `tools/make_site_dxf.py`).
+- **Zones = layers**: draw each zone boundary (closed polyline or circle) on a layer named `ZONE_A`, `ZONE_B`, `ZONE_C` … → zone ids `Z-A`, `Z-B`, `Z-C` in the API.
+- Every 3 s it reads `GET /status-all` and colours each zone green / amber / red with score, temperature, wind, low light.
+- **Workers panel**: add a worker and choose the alert language → `POST /worker`. The helmet tag polls `/status/<zone>?worker_id=…` and switches language (and zone) within 5 s, replaying the current alert in the new language.
+- Falls and restricted-zone entries pulse on the plan and appear in the events list.
