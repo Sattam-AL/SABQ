@@ -255,8 +255,10 @@ void loop() {
 
   // joystick button: demo on/off (local control)
   static bool lastSw = HIGH;
+  static unsigned long tPress = 0;
   bool sw = digitalRead(PIN_JOY_SW);
-  if (lastSw == HIGH && sw == LOW) {
+  if (lastSw == HIGH && sw == LOW && millis() - tPress > 1000) {   // debounce
+    tPress = millis();
     demo = !demo; demoOffset = 0;
     Serial.println(demo ? "DEMO ON (joystick)" : "DEMO OFF (joystick)");
   }
@@ -268,8 +270,8 @@ void loop() {
     // joystick up/down changes the demo temperature
     if (demo) {
       int y = analogRead(PIN_JOY_Y);
-      if (y < 800)  demoOffset += 0.5;
-      if (y > 3200) demoOffset -= 0.5;
+      if (y < 1300) demoOffset += 1.0;
+      if (y > 2500) demoOffset -= 1.0;
       demoOffset = constrain(demoOffset, -10, 25);
     }
 
