@@ -67,7 +67,12 @@ def heatmap(zones: List[ZoneInput]):
 
 
 # 4. Store engineer-entered zone information
-zone_data = {}
+# Demo defaults so the station works right after start (engineer can overwrite with POST /zone)
+zone_data = {
+    "Z-A": {"zone_id": "Z-A", "work_type": "ground",          "workers_count": 12, "shift_hours": 8,  "recent_incidents": 0},
+    "Z-B": {"zone_id": "Z-B", "work_type": "height",          "workers_count": 6,  "shift_hours": 10, "recent_incidents": 1},
+    "Z-C": {"zone_id": "Z-C", "work_type": "heavy_machinery", "workers_count": 4,  "shift_hours": 9,  "recent_incidents": 0},
+}
 
 
 class ZoneSetup(BaseModel):

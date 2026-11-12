@@ -8,6 +8,7 @@
 //   Adafruit SHT31 Library, Adafruit SSD1306, Adafruit GFX Library,
 //   LiquidCrystal I2C (Frank de Brabander), ArduinoJson (v7)
 // Board: "ESP32 Dev Module"
+// Current wiring: DHT11 D4, OLED+LCD on SDA21/SCL22, LEDs green D14 / yellow D26 / red D27
 
 #include <WiFi.h>
 #include <HTTPClient.h>
@@ -23,9 +24,11 @@
 
 // ---------- options (1 = on, 0 = off) ----------
 #define USE_DHT11  1   // 1 = DHT11 on GPIO4 (until the SHT31 arrives), 0 = SHT31 on I2C
-#define USE_PIR    1   // 1 = PIR motion sensor on GPIO32: alarm when someone enters the zone during HIGH risk
-#define USE_LDR    1   // 1 = light sensor (LDR module) on GPIO35: lighting % on OLED + sent to the AI (dark raises risk)
-#define USE_JOY    1   // 1 = joystick demo mode: press to toggle DEMO, push up/down to raise/lower temperature
+#define USE_PIR    0   // 1 = PIR motion sensor on GPIO32: alarm when someone enters the zone during HIGH risk
+#define USE_LDR    0   // 1 = light sensor (LDR module) on GPIO35: lighting % on OLED + sent to the AI (dark raises risk)
+#define USE_JOY    0   // 1 = joystick demo mode: press to toggle DEMO, push up/down to raise/lower temperature
+#define USE_SOUND  0   // 1 = sound sensor AO on GPIO34 (0 while the sensor reads 4095 / not fixed)
+#define USE_BUZZER 0   // 1 = buzzer on GPIO25 (TMB12A05 is a 5V active buzzer: needs the S8050 transistor)
 #if USE_DHT11
   #include <DHT.h>     // "DHT sensor library" by Adafruit
 #endif
@@ -33,8 +36,9 @@
 // ---------- pins ----------
 #define PIN_SOUND   34   // sound sensor AO (input-only pin)
 #define PIN_BUZZER  25
-#define PIN_LED_G   26
-#define PIN_LED_R   27
+#define PIN_LED_G   14   // green  = LOW
+#define PIN_LED_Y   26   // yellow = MEDIUM or HIGH
+#define PIN_LED_R   27   // red    = HIGH (optional)
 #define PIN_RELAY   33   // optional warning light
 #define PIN_DHT     4    // DHT11 S pin (if USE_DHT11)
 #define PIN_PIR     32   // PIR OUT (if USE_PIR)
@@ -54,7 +58,8 @@ Adafruit_SHT31 sht;
 DHT dht(PIN_DHT, DHT11);
 #endif
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
-LiquidCrystal_I2C lcd(0x27, 16, 2);   // try 0x3F if the LCD stays blank
+LiquidCrystal_I2C* lcdp = nullptr;   // address found at start (0x27 or 0x3F)
+#define lcd (*lcdp)
 
 float tempC = NAN, hum = NAN, noiseDb = 0, windKmh = 0;
 float fcTemp[3] = {NAN, NAN, NAN}, fcWind[3] = {0, 0, 0};
@@ -90,6 +95,7 @@ bool readTH(float& t, float& h) {
 // Approximate sound level: peak-to-peak over 50 ms mapped to 40..110 dB.
 // Calibrate MIN/MAX against a phone sound-meter app before the demo.
 float readNoiseDb() {
+  if (!USE_SOUND) return 0;
   const int P2P_QUIET = 20, P2P_LOUD = 2500;
   int lo = 4095, hi = 0;
   unsigned long t0 = millis();
@@ -114,10 +120,11 @@ int localLevel(float t, float h) {
 
 void showLevel(int lv) {
   digitalWrite(PIN_LED_G, lv == 0);
-  digitalWrite(PIN_LED_R, lv >= 1);
-  digitalWrite(PIN_RELAY, lv == 2);
-  if (lv == 2) tone(PIN_BUZZER, 2000, 300);
+  digitalWrite(PIN_LED_Y, lv >= 1);
+  digitalWrite(PIN_LED_R, lv == 2);
+  if (USE_BUZZER && lv == 2) { digitalWrite(PIN_BUZZER, HIGH); delay(300); digitalWrite(PIN_BUZZER, LOW); }
 }
+void beep(int ms) { if (USE_BUZZER) { digitalWrite(PIN_BUZZER, HIGH); delay(ms); digitalWrite(PIN_BUZZER, LOW); } }
 
 const char* levelName(int lv) { return lv == 2 ? "HIGH" : lv == 1 ? "MEDIUM" : lv == 0 ? "LOW" : "--"; }
 
@@ -237,8 +244,12 @@ void drawLcd() {
 // ---------------------------------------------------------------- setup / loop
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_LED_G, OUTPUT); pinMode(PIN_LED_R, OUTPUT); pinMode(PIN_RELAY, OUTPUT);
+  pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_LED_G, OUTPUT); pinMode(PIN_LED_Y, OUTPUT); pinMode(PIN_LED_R, OUTPUT);
   Wire.begin(21, 22);
+  uint8_t la = 0x27; Wire.beginTransmission(0x27); if (Wire.endTransmission() != 0) la = 0x3F;
+  lcdp = new LiquidCrystal_I2C(la, 16, 2);
+  int leds[] = {PIN_LED_G, PIN_LED_Y, PIN_LED_R};
+  for (int i = 0; i < 3; i++) { digitalWrite(leds[i], HIGH); delay(250); digitalWrite(leds[i], LOW); }   // LED self-test
 #if USE_DHT11
   dht.begin(); delay(1500);
   float t0, h0; sensorOk = readTH(t0, h0);
@@ -276,7 +287,7 @@ void loop() {
     }
 #endif
     if (sensorOk) { tempC = t; hum = h; }
-    else tone(PIN_BUZZER, 800, 150);          // fault beep — never pretend a value
+    else beep(150);          // fault beep — never pretend a value
     noiseDb = readNoiseDb();
 #if USE_LDR
     lightPct = map(analogRead(PIN_LDR), 0, 4095, 100, 0);   // module AO is high in the dark; flip if reversed
@@ -292,7 +303,7 @@ void loop() {
   bool sw = digitalRead(PIN_JOY_SW);
   if (lastSw == HIGH && sw == LOW) {               // press -> toggle demo mode
     demo = !demo; demoOffset = 0; tSend = 0;
-    tone(PIN_BUZZER, demo ? 1500 : 900, 120);
+    beep(120);
     Serial.printf("DEMO mode %s\n", demo ? "ON" : "OFF");
   }
   lastSw = sw;
@@ -321,7 +332,7 @@ void loop() {
   // Restricted zone: movement detected while the zone is HIGH risk
   if (level == 2 && digitalRead(PIN_PIR) == HIGH && now - lastIntrusion > 30000) {
     lastIntrusion = now;
-    for (int i = 0; i < 3; i++) { tone(PIN_BUZZER, 2500, 150); delay(250); }
+    for (int i = 0; i < 3; i++) { beep(150); delay(100); }
     lcd.clear(); lcd.setCursor(0, 0); lcd.print("!! KEEP OUT !!"); lcd.setCursor(0, 1); lcd.print("HIGH RISK ZONE");
     postEvent("zone_entry");
   }
