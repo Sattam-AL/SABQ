@@ -104,6 +104,12 @@ class StationReading(BaseModel):
     wind_speed: float = Field(..., ge=0)
     forecast: bool = False      # True = Open-Meteo forecast hour (not stored as live status)
     light: float | None = None  # site lighting 0-100 % from the station LDR (optional)
+    noise: int | None = None    # sound sensor peak-to-peak (0-4095)
+    loud: bool | None = None    # station decided "noisy"
+    near: bool | None = None    # IR proximity sensor: someone at the zone edge
+    motion: bool | None = None  # PIR motion
+    demo: bool | None = None    # station in demo mode
+    local_level: int | None = None  # level the station shows (after its own noise/proximity rules)
 
 
 def pick_alert(d, risk_level):
@@ -168,7 +174,9 @@ def receive_reading(r: StationReading):
     }
     if not r.forecast:
         live_status[r.zone_id] = {**out, "temperature": r.temperature, "humidity": r.humidity,
-                                  "wind_speed": r.wind_speed, "time": datetime.now().strftime("%H:%M:%S")}
+                                  "wind_speed": r.wind_speed, "time": datetime.now().strftime("%H:%M:%S"),
+                                  "noise": r.noise, "loud": r.loud, "near": r.near, "motion": r.motion,
+                                  "demo": r.demo, "command": commands.get(r.zone_id, {}).get("seq", 0)}
 
     # Return alarm level to station
     return out
@@ -234,6 +242,36 @@ def report_fall(e: FallEvent):
 @app.post("/event")
 def report_event(e: FallEvent):
     return report_fall(e)
+
+
+# 11. Remote control from the website -> station polls GET /command/{zone}
+class Command(BaseModel):
+    zone_id: str
+    demo: bool | None = None            # demo mode on/off
+    offset: float | None = None         # demo temperature offset (deg C)
+    relay: Literal["auto", "on", "off"] | None = None   # warning light
+    message: str | None = None          # short text shown on the station LCD (<= 16 chars)
+
+
+commands = {}
+
+
+@app.post("/command")
+def set_command(c: Command):
+    cur = commands.get(c.zone_id, {"zone_id": c.zone_id, "demo": False, "offset": 0.0,
+                                   "relay": "auto", "message": "", "seq": 0})
+    for k, v in c.model_dump().items():
+        if v is not None and k != "zone_id":
+            cur[k] = v
+    cur["seq"] += 1
+    commands[c.zone_id] = cur
+    return cur
+
+
+@app.get("/command/{zone_id}")
+def get_command(zone_id: str):
+    return commands.get(zone_id, {"zone_id": zone_id, "demo": False, "offset": 0.0,
+                                  "relay": "auto", "message": "", "seq": 0})
 
 
 @app.get("/events")

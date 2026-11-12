@@ -1,340 +1,313 @@
-// SABQ Site Station — ESP32
-// Sensors : SHT31 (temperature + humidity), analog sound sensor (approx. noise dB)
-// Displays: OLED 0.96" SSD1306 (live readings) + LCD 1602 I2C (risk bulletin, next 3 hours)
-// Alerts  : buzzer, green/red LEDs, optional warning light via relay
-// Cloud   : POST /reading to the SABQ API (ai/app.py) — wind + forecast from Open-Meteo
+// =====================================================================
+//  SABQ (سَبْق) — Site Station  ·  ESP32 DevKit V1
+//  Works OFFLINE by itself, and ONLINE with the SABQ API + live website:
+//    - sends readings every 5 s  -> POST /reading   (AI risk level comes back)
+//    - reads remote control      -> GET  /command/<zone>  (demo, temperature, relay, LCD message)
+//    - reports danger-zone entry -> POST /event
 //
-// Libraries (Arduino Library Manager):
-//   Adafruit SHT31 Library, Adafruit SSD1306, Adafruit GFX Library,
-//   LiquidCrystal I2C (Frank de Brabander), ArduinoJson (v7)
-// Board: "ESP32 Dev Module"
-// Current wiring: DHT11 D4, OLED+LCD on SDA21/SCL22, LEDs green D14 / yellow D26 / red D27
+//  Wiring (tested):
+//    DHT11 out -> D4            OLED + LCD : SDA D21, SCL D22
+//    Sound AO  -> D34           IR obstacle OUT -> D35
+//    Joystick VRy -> VN (D39), SW -> D13   (joystick +5V pin goes to 3.3V!)
+//    PIR OUT   -> D32           Relay IN -> D33
+//    LEDs: green D14, yellow D26, red D27 (each with 220 ohm)
+//    3.3V rail (top): DHT11, OLED, sound, IR, joystick
+//    5V rail (bottom, VIN): LCD, PIR, relay
+//
+//  Libraries: DHT sensor library, Adafruit SSD1306, Adafruit GFX,
+//             LiquidCrystal I2C, ArduinoJson (v7)
+//  Board: "ESP32 Dev Module", Upload speed 115200
+// =====================================================================
 
 #include <WiFi.h>
 #include <HTTPClient.h>
-#include <WiFiClientSecure.h>
+#include <ArduinoJson.h>
 #include <Wire.h>
 #include <time.h>
-#include <ArduinoJson.h>
-#include <Adafruit_SHT31.h>
+#include <DHT.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <LiquidCrystal_I2C.h>
-#include "secrets.h"   // WIFI_SSID, WIFI_PASSWORD, API_BASE, ZONE_ID, SITE_LAT, SITE_LON
 
-// ---------- options (1 = on, 0 = off) ----------
-#define USE_DHT11  1   // 1 = DHT11 on GPIO4 (until the SHT31 arrives), 0 = SHT31 on I2C
-#define USE_PIR    0   // 1 = PIR motion sensor on GPIO32: alarm when someone enters the zone during HIGH risk
-#define USE_LDR    0   // 1 = light sensor (LDR module) on GPIO35: lighting % on OLED + sent to the AI (dark raises risk)
-#define USE_JOY    0   // 1 = joystick demo mode: press to toggle DEMO, push up/down to raise/lower temperature
-#define USE_SOUND  0   // 1 = sound sensor AO on GPIO34 (0 while the sensor reads 4095 / not fixed)
-#define USE_BUZZER 0   // 1 = buzzer on GPIO25 (TMB12A05 is a 5V active buzzer: needs the S8050 transistor)
-#if USE_DHT11
-  #include <DHT.h>     // "DHT sensor library" by Adafruit
-#endif
+// ------------------- SETTINGS (edit these) -------------------
+#define USE_WIFI      1                          // 0 = offline only
+const char* WIFI_SSID     = "your-wifi";         // 2.4 GHz Wi-Fi or phone hotspot
+const char* WIFI_PASSWORD = "your-password";
+const char* API_BASE      = "http://192.168.1.10:8000";   // address printed by start_sabq.bat
+const char* ZONE_ID       = "Z-A";               // Z-A / Z-B / Z-C
+// -------------------------------------------------------------
 
-// ---------- pins ----------
-#define PIN_SOUND   34   // sound sensor AO (input-only pin)
-#define PIN_BUZZER  25
-#define PIN_LED_G   14   // green  = LOW
-#define PIN_LED_Y   26   // yellow = MEDIUM or HIGH
-#define PIN_LED_R   27   // red    = HIGH (optional)
-#define PIN_RELAY   33   // optional warning light
-#define PIN_DHT     4    // DHT11 S pin (if USE_DHT11)
-#define PIN_PIR     32   // PIR OUT (if USE_PIR)
-#define PIN_LDR     35   // LDR S/AO (if USE_LDR, input-only pin)
-#define PIN_JOY_Y   39   // joystick VRy (VN pin, input-only) - joystick +5V pin goes to 3.3V!
-#define PIN_JOY_SW  13   // joystick SW
-// I2C: SDA 21, SCL 22 (shared by SHT31 0x44, OLED 0x3C, LCD 0x27)
+#define PIN_DHT     4
+#define PIN_SOUND   34
+#define PIN_IR      35
+#define PIN_JOY_Y   39
+#define PIN_JOY_SW  13
+#define PIN_PIR     32
+#define PIN_RELAY   33
+#define LED_GREEN   14
+#define LED_YELLOW  26
+#define LED_RED     27
 
-// ---------- timing ----------
-const unsigned long READ_MS     = 5000;     // sensors + OLED
-const unsigned long SEND_MS     = 60000;    // POST /reading
-const unsigned long WEATHER_MS  = 900000;   // Open-Meteo every 15 min
-const unsigned long LCD_PAGE_MS = 3000;     // bulletin page rotation
-
-Adafruit_SHT31 sht;
-#if USE_DHT11
 DHT dht(PIN_DHT, DHT11);
-#endif
-Adafruit_SSD1306 oled(128, 64, &Wire, -1);
-LiquidCrystal_I2C* lcdp = nullptr;   // address found at start (0x27 or 0x3F)
-#define lcd (*lcdp)
+Adafruit_SSD1306 oled(128, 64, &Wire, -1, 100000, 100000);   // slow I2C = stable with many wires
+LiquidCrystal_I2C* lcd = nullptr;
+bool hasOled = false;
 
-float tempC = NAN, hum = NAN, noiseDb = 0, windKmh = 0;
-float fcTemp[3] = {NAN, NAN, NAN}, fcWind[3] = {0, 0, 0};
-int   fcHour[3] = {-1, -1, -1};
-int   level = -1;            // -1 unknown, 0 low, 1 medium, 2 high
-float score = NAN;
-String fcLevel[3] = {"-", "-", "-"};
-bool  sensorOk = false, online = false;
-int   lightPct = -1;                 // LDR, -1 = not used
-unsigned long lastIntrusion = 0;     // PIR cooldown
-bool  demo = false;                  // joystick demo mode
-float demoOffset = 0;                // added to the real temperature in demo mode
-unsigned long tRead = 0, tSend = 0, tWeather = 0, tLcd = 0;
-int lcdPage = 0;
+// live values
+float tempC = NAN, hum = NAN, heatIdx = NAN;
+int   sound = 0, quietSound = 0, level = 0;
+bool  loud = false, nearBy = false, motion = false, alarmOn = false;
+bool  online = false, wifiOk = false;
+int   apiLevel = -1;
+float apiScore = NAN;
 
-// ---------------------------------------------------------------- helpers
+// control (joystick or website)
+bool  demo = false;
+float demoOffset = 0;
+String relayMode = "auto";     // auto / on / off
+String lcdMessage = "";
+long  lastSeq = -1;
+
+unsigned long tRead = 0, tSend = 0, tCmd = 0, tLastEvent = 0;
+const char* NAMES[] = {"LOW", "MEDIUM", "HIGH"};
+
+// ------------------------------------------------------------- helpers
+bool ping(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmission() == 0; }
+
+int readSound() {
+  int lo = 4095, hi = 0;
+  unsigned long t0 = millis();
+  while (millis() - t0 < 50) {
+    int v = analogRead(PIN_SOUND);
+    lo = min(lo, v); hi = max(hi, v);
+  }
+  return hi - lo;
+}
+
 int localHour() {
   struct tm t;
   if (getLocalTime(&t, 50)) return t.tm_hour;
   return 12;
 }
 
-// Temperature + humidity from SHT31 or DHT11
-bool readTH(float& t, float& h) {
-#if USE_DHT11
-  t = dht.readTemperature(); h = dht.readHumidity();
-#else
-  t = sht.readTemperature(); h = sht.readHumidity();
-#endif
-  return !isnan(t) && !isnan(h);
-}
-
-// Approximate sound level: peak-to-peak over 50 ms mapped to 40..110 dB.
-// Calibrate MIN/MAX against a phone sound-meter app before the demo.
-float readNoiseDb() {
-  if (!USE_SOUND) return 0;
-  const int P2P_QUIET = 20, P2P_LOUD = 2500;
-  int lo = 4095, hi = 0;
-  unsigned long t0 = millis();
-  while (millis() - t0 < 50) { int v = analogRead(PIN_SOUND); lo = min(lo, v); hi = max(hi, v); }
-  float p2p = max(1, hi - lo);
-  float db = 40.0 + 70.0 * (log10(p2p) - log10(P2P_QUIET)) / (log10(P2P_LOUD) - log10(P2P_QUIET));
-  return constrain(db, 40.0, 110.0);
-}
-
-// Local fallback (same thresholds idea as the model): heat index -> level
-int localLevel(float t, float h) {
-  if (isnan(t)) return -1;
-  float T = t * 9 / 5 + 32, R = h;   // NOAA heat index (°F)
-  float HI = -42.379 + 2.04901523*T + 10.14333127*R - .22475541*T*R - .00683783*T*T - .05481717*R*R
-             + .00122874*T*T*R + .00085282*T*R*R - .00000199*T*T*R*R;
-  if (T < 80) HI = T;
-  float hiCel = (HI - 32) * 5 / 9;
-  if (hiCel >= 41) return 2;
-  if (hiCel >= 32) return 1;
+int heatLevel(float hiC) {
+  if (hiC >= 40) return 2;
+  if (hiC >= 32) return 1;
   return 0;
 }
 
-void showLevel(int lv) {
-  digitalWrite(PIN_LED_G, lv == 0);
-  digitalWrite(PIN_LED_Y, lv >= 1);
-  digitalWrite(PIN_LED_R, lv == 2);
-  if (USE_BUZZER && lv == 2) { digitalWrite(PIN_BUZZER, HIGH); delay(300); digitalWrite(PIN_BUZZER, LOW); }
-}
-void beep(int ms) { if (USE_BUZZER) { digitalWrite(PIN_BUZZER, HIGH); delay(ms); digitalWrite(PIN_BUZZER, LOW); } }
-
-const char* levelName(int lv) { return lv == 2 ? "HIGH" : lv == 1 ? "MEDIUM" : lv == 0 ? "LOW" : "--"; }
-
-// ---------------------------------------------------------------- network
+// ------------------------------------------------------------- network
 void connectWiFi() {
-  if (WiFi.status() == WL_CONNECTED) return;
+#if USE_WIFI
+  if (WiFi.status() == WL_CONNECTED) { wifiOk = true; return; }
+  WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(250);
-  if (WiFi.status() == WL_CONNECTED) configTime(3 * 3600, 0, "pool.ntp.org");   // Riyadh UTC+3
-}
-
-// Wind now + temperature/wind for the next 3 hours (no API key needed)
-void fetchWeather() {
-  if (WiFi.status() != WL_CONNECTED) return;
-  WiFiClientSecure cli; cli.setInsecure();
-  HTTPClient http;
-  String url = String("https://api.open-meteo.com/v1/forecast?latitude=") + SITE_LAT + "&longitude=" + SITE_LON +
-               "&current=wind_speed_10m&hourly=temperature_2m,wind_speed_10m&forecast_hours=4&timezone=Asia%2FRiyadh";
-  if (!http.begin(cli, url)) return;
-  if (http.GET() == 200) {
-    JsonDocument d;
-    if (!deserializeJson(d, http.getString())) {
-      windKmh = d["current"]["wind_speed_10m"] | windKmh;
-      for (int i = 0; i < 3; i++) {
-        const char* ts = d["hourly"]["time"][i + 1];           // "2026-11-05T14:00"
-        fcHour[i] = ts ? atoi(ts + 11) : -1;
-        fcTemp[i] = d["hourly"]["temperature_2m"][i + 1] | NAN;
-        fcWind[i] = d["hourly"]["wind_speed_10m"][i + 1] | 0.0;
-      }
-    }
+  wifiOk = WiFi.status() == WL_CONNECTED;
+  if (wifiOk) {
+    configTime(3 * 3600, 0, "pool.ntp.org");     // Riyadh UTC+3
+    Serial.print("WiFi OK, IP "); Serial.println(WiFi.localIP());
+  } else {
+    Serial.println("WiFi not connected (working offline)");
   }
-  http.end();
+#endif
 }
 
-// POST /reading -> {"level":0|1|2,"risk_level":"high","risk_score":71.3}
-bool postReading(int hour, float t, float h, float wind, int& outLevel, float& outScore, String& outName, bool forecast) {
-  if (WiFi.status() != WL_CONNECTED || isnan(t)) return false;
+bool postReading() {
+#if USE_WIFI
+  if (WiFi.status() != WL_CONNECTED || isnan(tempC)) return false;
   HTTPClient http;
+  http.setConnectTimeout(1500); http.setTimeout(1500);
   http.begin(String(API_BASE) + "/reading");
   http.addHeader("Content-Type", "application/json");
-  JsonDocument doc;
-  doc["zone_id"]     = ZONE_ID;
-  doc["hour"]        = hour;
-  doc["temperature"] = t;
-  doc["humidity"]    = h;
-  doc["vibration"]   = 0;          // TODO: replaced by noise_db once the model is retrained
-  doc["noise_db"]    = noiseDb;    // ignored by the API until then
-  doc["wind_speed"]  = wind;
-  doc["forecast"]    = forecast;   // forecast hours are not stored as the live zone status
-  if (lightPct >= 0 && !forecast) doc["light"] = lightPct;
-  String body; serializeJson(doc, body);
+  JsonDocument d;
+  d["zone_id"] = ZONE_ID;      d["hour"] = localHour();
+  d["temperature"] = tempC;    d["humidity"] = hum;
+  d["vibration"] = 0;          d["wind_speed"] = 10;
+  d["noise"] = sound;          d["loud"] = loud;
+  d["near"] = nearBy;          d["motion"] = motion;
+  d["demo"] = demo;            d["local_level"] = level;
+  String body; serializeJson(d, body);
   int code = http.POST(body);
   bool ok = false;
   if (code == 200) {
     JsonDocument r;
     if (!deserializeJson(r, http.getString())) {
-      outLevel = r["level"] | -1;
-      outScore = r["risk_score"] | NAN;
-      outName  = String((const char*)(r["risk_level"] | "--"));
-      ok = outLevel >= 0;
+      apiLevel = r["level"] | -1;
+      apiScore = r["risk_score"] | NAN;
+      ok = apiLevel >= 0;
     }
   } else {
-    Serial.printf("POST /reading -> %d (configure the zone with POST /zone first)\n", code);
+    Serial.printf("POST /reading -> %d\n", code);
   }
   http.end();
   return ok;
+#else
+  return false;
+#endif
 }
 
-// Station events (e.g. someone entered the zone during HIGH risk) -> engineer dashboard
-void postEvent(const char* type) {
+void getCommand() {
+#if USE_WIFI
   if (WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
+  http.setConnectTimeout(1500); http.setTimeout(1500);
+  http.begin(String(API_BASE) + "/command/" + ZONE_ID);
+  if (http.GET() == 200) {
+    JsonDocument c;
+    if (!deserializeJson(c, http.getString())) {
+      long seq = c["seq"] | 0;
+      if (seq != lastSeq) {                      // only apply NEW website commands
+        if (lastSeq >= 0 || seq > 0) {
+          demo       = c["demo"] | demo;
+          demoOffset = c["offset"] | demoOffset;
+          relayMode  = String((const char*)(c["relay"] | "auto"));
+          lcdMessage = String((const char*)(c["message"] | ""));
+          Serial.printf("WEB CMD #%ld demo=%d offset=%.1f relay=%s msg=%s\n",
+                        seq, demo, demoOffset, relayMode.c_str(), lcdMessage.c_str());
+        }
+        lastSeq = seq;
+      }
+    }
+  }
+  http.end();
+#endif
+}
+
+void postEvent(const char* type) {
+#if USE_WIFI
+  if (WiFi.status() != WL_CONNECTED) return;
+  HTTPClient http;
+  http.setConnectTimeout(1500); http.setTimeout(1500);
   http.begin(String(API_BASE) + "/event");
   http.addHeader("Content-Type", "application/json");
   String body = String("{\"worker_id\":\"STATION\",\"zone_id\":\"") + ZONE_ID + "\",\"type\":\"" + type + "\"}";
   Serial.printf("POST /event %s -> %d\n", type, http.POST(body));
   http.end();
+#endif
 }
 
-// ---------------------------------------------------------------- displays
+// ------------------------------------------------------------- displays
 void drawOled() {
+  if (!hasOled) return;
   oled.clearDisplay();
   oled.setTextColor(SSD1306_WHITE);
   oled.setTextSize(1); oled.setCursor(0, 0);
-  oled.printf("SABQ %s %s%s", ZONE_ID, online ? "online" : "local", demo ? " DEMO" : "");
-  if (!sensorOk) {
-    oled.setTextSize(2); oled.setCursor(0, 24); oled.print("SENSOR");
-    oled.setCursor(0, 44); oled.print("FAULT!");
-    oled.display(); return;
-  }
-  oled.setTextSize(2); oled.setCursor(0, 14); oled.printf("%.1fC", tempC);
+  oled.printf("SABQ %s %s%s", ZONE_ID, online ? "ONLINE" : "local", demo ? " DEMO" : "");
+  oled.setTextSize(2); oled.setCursor(0, 14);
+  oled.printf("%.1fC", tempC);
   oled.setTextSize(1); oled.setCursor(84, 14); oled.printf("%.0f%%", hum);
-  oled.setCursor(84, 24); oled.printf("%.0fdB", noiseDb);
-  oled.setCursor(0, 34); oled.printf("Wind %.0f km/h", windKmh);
-  if (lightPct >= 0) { oled.setCursor(84, 34); oled.printf("L%d%%", lightPct); }
-  oled.setTextSize(2); oled.setCursor(0, 46);
-  if (!isnan(score)) oled.printf("%s %.0f", levelName(level), score); else oled.print(levelName(level));
+  oled.setCursor(84, 24); oled.printf("HI%.0f", heatIdx);
+  oled.setCursor(0, 36);
+  oled.printf("%s%s%s", loud ? "NOISE " : "", nearBy ? "NEAR " : "", motion ? "MOVE" : "");
+  oled.setTextSize(2); oled.setCursor(0, 48);
+  if (alarmOn) oled.print("KEEP OUT");
+  else if (!isnan(apiScore) && online) oled.printf("%s %.0f", NAMES[level], apiScore);
+  else oled.print(NAMES[level]);
   oled.display();
 }
 
 void drawLcd() {
-  lcd.clear();
-  if (lcdPage == 0) {
-    lcd.setCursor(0, 0); lcd.printf("Zone %s NOW", ZONE_ID);
-    lcd.setCursor(0, 1); lcd.printf("%-6s %.0fC", levelName(level), tempC);
-    if (lightPct >= 0 && lightPct < 20) { lcd.setCursor(11, 0); lcd.print("DARK"); }
-  } else {
-    int i = lcdPage - 1;
-    lcd.setCursor(0, 0); lcd.printf("Forecast %02d:00", fcHour[i] < 0 ? 0 : fcHour[i]);
-    lcd.setCursor(0, 1);
-    if (isnan(fcTemp[i])) lcd.print("no forecast");
-    else lcd.printf("%-6s %.0fC", fcLevel[i].c_str(), fcTemp[i]);
-  }
-  lcdPage = (lcdPage + 1) % 4;   // NOW, +1h, +2h, +3h
+  if (!lcd) return;
+  lcd->setCursor(0, 0);
+  if (alarmOn)                 lcd->print("!! KEEP OUT !!  ");
+  else if (lcdMessage.length()) lcd->printf("%-16s", lcdMessage.substring(0, 16).c_str());
+  else                         lcd->printf("T%.1f H%.0f%% %-5s", tempC, hum, loud ? "NOISE" : "");
+  lcd->setCursor(0, 1);
+  lcd->printf("RISK:%-6s %s%s ", NAMES[level], online ? "W" : "-", demo ? "D" : " ");
 }
 
-// ---------------------------------------------------------------- setup / loop
+// ------------------------------------------------------------- setup
 void setup() {
-  Serial.begin(115200);
-  pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_LED_G, OUTPUT); pinMode(PIN_LED_Y, OUTPUT); pinMode(PIN_LED_R, OUTPUT);
-  Wire.begin(21, 22);
-  uint8_t la = 0x27; Wire.beginTransmission(0x27); if (Wire.endTransmission() != 0) la = 0x3F;
-  lcdp = new LiquidCrystal_I2C(la, 16, 2);
-  int leds[] = {PIN_LED_G, PIN_LED_Y, PIN_LED_R};
-  for (int i = 0; i < 3; i++) { digitalWrite(leds[i], HIGH); delay(250); digitalWrite(leds[i], LOW); }   // LED self-test
-#if USE_DHT11
-  dht.begin(); delay(1500);
-  float t0, h0; sensorOk = readTH(t0, h0);
-#else
-  sensorOk = sht.begin(0x44);
-#endif
-#if USE_PIR
-  pinMode(PIN_PIR, INPUT_PULLDOWN);
-#endif
-#if USE_JOY
+  Serial.begin(115200); delay(500);
+  pinMode(LED_GREEN, OUTPUT); pinMode(LED_YELLOW, OUTPUT); pinMode(LED_RED, OUTPUT);
+  pinMode(PIN_RELAY, OUTPUT);
   pinMode(PIN_JOY_SW, INPUT_PULLUP);
-#endif
-  if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println("OLED not found");
-  lcd.init(); lcd.backlight();
-  lcd.setCursor(0, 0); lcd.print("SABQ starting..");
-  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE); oled.setTextSize(2); oled.setCursor(0, 20); oled.print("SABQ"); oled.display();
+  pinMode(PIN_PIR, INPUT_PULLDOWN);
+  Wire.begin(21, 22); Wire.setClock(100000);
+  dht.begin(); delay(200);
+
+  hasOled = oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  uint8_t addr = ping(0x27) ? 0x27 : (ping(0x3F) ? 0x3F : 0);
+  if (addr) { lcd = new LiquidCrystal_I2C(addr, 16, 2); lcd->init(); lcd->backlight(); }
+  Serial.printf("OLED %s, LCD %s\n", hasOled ? "OK" : "NO", addr ? "OK" : "NO");
+
+  if (lcd) { lcd->setCursor(0, 0); lcd->print("SABQ Station"); lcd->setCursor(0, 1); lcd->print("Quiet please..."); }
+  if (hasOled) { oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE); oled.setTextSize(2);
+                 oled.setCursor(20, 10); oled.print("SABQ"); oled.setTextSize(1);
+                 oled.setCursor(10, 45); oled.print("Calibrating..."); oled.display(); }
+
+  int leds[] = {LED_GREEN, LED_YELLOW, LED_RED};                 // LED self-test
+  for (int i = 0; i < 3; i++) { digitalWrite(leds[i], HIGH); delay(300); digitalWrite(leds[i], LOW); }
+
+  long sum = 0;                                                 // sound calibration (3 s quiet)
+  for (int i = 0; i < 40; i++) sum += readSound();
+  quietSound = sum / 40;
+  Serial.printf("Quiet sound level = %d\n", quietSound);
+
+  if (lcd) { lcd->setCursor(0, 1); lcd->print("Connecting WiFi "); }
   connectWiFi();
-  fetchWeather();
 }
 
+// ------------------------------------------------------------- loop
 void loop() {
   unsigned long now = millis();
 
-  if (now - tRead >= READ_MS || tRead == 0) {
-    tRead = now;
-    float t, h;
-    sensorOk = readTH(t, h);
-#if USE_JOY
-    if (demo) {
-      int y = analogRead(PIN_JOY_Y);                 // centre ~1900
-      if (y < 800)  demoOffset += 2.0;               // push up   -> hotter
-      if (y > 3200) demoOffset -= 2.0;               // push down -> cooler
-      demoOffset = constrain(demoOffset, -10, 25);
-      t += demoOffset;
-    }
-#endif
-    if (sensorOk) { tempC = t; hum = h; }
-    else beep(150);          // fault beep — never pretend a value
-    noiseDb = readNoiseDb();
-#if USE_LDR
-    lightPct = map(analogRead(PIN_LDR), 0, 4095, 100, 0);   // module AO is high in the dark; flip if reversed
-#endif
-    if (!online) { level = localLevel(tempC, hum); score = NAN; showLevel(level); }
-    drawOled();
-  }
-
-  if (now - tWeather >= WEATHER_MS) { tWeather = now; connectWiFi(); fetchWeather(); }
-
-#if USE_JOY
+  // joystick button: demo on/off (local control)
   static bool lastSw = HIGH;
   bool sw = digitalRead(PIN_JOY_SW);
-  if (lastSw == HIGH && sw == LOW) {               // press -> toggle demo mode
-    demo = !demo; demoOffset = 0; tSend = 0;
-    beep(120);
-    Serial.printf("DEMO mode %s\n", demo ? "ON" : "OFF");
+  if (lastSw == HIGH && sw == LOW) {
+    demo = !demo; demoOffset = 0;
+    Serial.println(demo ? "DEMO ON (joystick)" : "DEMO OFF (joystick)");
   }
   lastSw = sw;
-#endif
 
-  if ((now - tSend >= (demo ? 10000UL : SEND_MS) || tSend == 0) && sensorOk) {
-    tSend = now;
-    connectWiFi();
-    int lv; float sc; String nm;
-    online = postReading(localHour(), tempC, hum, windKmh, lv, sc, nm, false);
-    if (online) {
-      level = lv; score = sc; showLevel(level);
-      for (int i = 0; i < 3; i++) {             // model forecast for the next 3 hours
-        int flv; float fsc; String fnm;
-        if (fcHour[i] >= 0 && !isnan(fcTemp[i]) && postReading(fcHour[i], fcTemp[i], hum, fcWind[i], flv, fsc, fnm, true))
-          fcLevel[i] = levelName(flv);
-      }
+  if (now - tRead >= 500) {
+    tRead = now;
+
+    // joystick up/down changes the demo temperature
+    if (demo) {
+      int y = analogRead(PIN_JOY_Y);
+      if (y < 800)  demoOffset += 0.5;
+      if (y > 3200) demoOffset -= 0.5;
+      demoOffset = constrain(demoOffset, -10, 25);
     }
-    Serial.printf("T=%.1f H=%.0f N=%.0fdB W=%.0f -> %s %.1f (%s)\n", tempC, hum, noiseDb, windKmh, levelName(level), score, online ? "API" : "local");
+
+    float t = dht.readTemperature(), h = dht.readHumidity();
+    if (!isnan(t) && !isnan(h)) { tempC = t + (demo ? demoOffset : 0); hum = h; }
+    if (isnan(tempC)) { Serial.println("DHT11 read failed"); return; }
+
+    sound  = readSound();
+    loud   = sound > quietSound + 150;
+    nearBy = analogRead(PIN_IR) < 1000;
+    motion = digitalRead(PIN_PIR) == HIGH;
+    heatIdx = dht.computeHeatIndex(tempC, hum, false);
+
+    // final level = the higher of the AI level and the heat rule, then +1 for noise
+    level = heatLevel(heatIdx);
+    if (online && apiLevel > level) level = apiLevel;
+    if (loud && level < 2) level++;
+
+    alarmOn = level == 2 && (nearBy || motion);
+    if (alarmOn && now - tLastEvent > 30000) { tLastEvent = now; postEvent("zone_entry"); }
+
+    digitalWrite(LED_GREEN,  level == 0);
+    digitalWrite(LED_YELLOW, level == 1);
+    digitalWrite(LED_RED,    level == 2);
+    bool relay = relayMode == "on" ? true : relayMode == "off" ? false : alarmOn;
+    digitalWrite(PIN_RELAY, relay);
+
     drawOled();
+    drawLcd();
+    Serial.printf("T=%.1f H=%.0f HI=%.1f SND=%d %s%s%s RISK=%s %s%s\n",
+                  tempC, hum, heatIdx, sound, loud ? "LOUD " : "", nearBy ? "NEAR " : "",
+                  motion ? "MOTION " : "", NAMES[level], online ? "[WEB]" : "[local]", demo ? " DEMO" : "");
   }
 
-  if (now - tLcd >= LCD_PAGE_MS) { tLcd = now; drawLcd(); }
-
-#if USE_PIR
-  // Restricted zone: movement detected while the zone is HIGH risk
-  if (level == 2 && digitalRead(PIN_PIR) == HIGH && now - lastIntrusion > 30000) {
-    lastIntrusion = now;
-    for (int i = 0; i < 3; i++) { beep(150); delay(100); }
-    lcd.clear(); lcd.setCursor(0, 0); lcd.print("!! KEEP OUT !!"); lcd.setCursor(0, 1); lcd.print("HIGH RISK ZONE");
-    postEvent("zone_entry");
-  }
+#if USE_WIFI
+  if (now - tSend >= 5000) { tSend = now; online = postReading(); }
+  if (online && now - tCmd >= 2000) { tCmd = now; getCommand(); }
+  if (WiFi.status() != WL_CONNECTED) { wifiOk = false; online = false; }   // ESP32 reconnects by itself
+  else if (!wifiOk) { wifiOk = true; configTime(3 * 3600, 0, "pool.ntp.org"); Serial.println("WiFi back"); }
 #endif
 }

@@ -27,7 +27,7 @@ LCD 1602 backpacks usually need **5V** on VCC (use the ESP32 `VIN`/`5V` pin); it
 
 ## Setup
 1. Libraries: *Adafruit SHT31*, *Adafruit SSD1306*, *Adafruit GFX*, *LiquidCrystal I2C*, *ArduinoJson* (v7).
-2. `secrets.example.h` → `secrets.h`, fill WiFi, laptop IP, zone.
+2. `secrets.example.h` → `the SETTINGS block at the top of station.ino`, fill WiFi, laptop IP, zone.
 3. On the laptop: `cd ai && uvicorn app:app --host 0.0.0.0 --port 8000`, then configure the zone once:
    ```bash
    curl -X POST http://localhost:8000/zone -H "Content-Type: application/json" \
