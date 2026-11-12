@@ -1,6 +1,13 @@
 @echo off
 chcp 65001 >nul
 title SABQ API
+if not exist "%~dp0ai\requirements.txt" (
+  echo.
+  echo The ai folder was not found next to this file.
+  echo Right-click SABQ_PC.zip - Extract All - then open the SABQ folder and run start_sabq.bat from there.
+  pause
+  exit /b
+)
 cd /d "%~dp0ai"
 echo ============================================
 echo   SABQ - starting the AI server
