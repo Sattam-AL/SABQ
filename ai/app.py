@@ -173,7 +173,14 @@ def receive_reading(r: StationReading):
         "low_light": low_light,
     }
     if not r.forecast:
-        live_status[r.zone_id] = {**out, "temperature": r.temperature, "humidity": r.humidity,
+        # the website/helmets show what the station shows (model level raised by the station's
+        # heat/noise/proximity rules); the station itself keeps receiving the pure model level
+        shown = dict(out)
+        if r.local_level is not None and r.local_level > level:
+            shown["level"] = r.local_level
+            shown["risk_level"] = ["low", "medium", "high"][r.local_level]
+            shown["alert_id"] = pick_alert(combined, shown["risk_level"])
+        live_status[r.zone_id] = {**shown, "temperature": r.temperature, "humidity": r.humidity,
                                   "wind_speed": r.wind_speed, "time": datetime.now().strftime("%H:%M:%S"),
                                   "noise": r.noise, "loud": r.loud, "near": r.near, "motion": r.motion,
                                   "demo": r.demo, "command": commands.get(r.zone_id, {}).get("seq", 0)}

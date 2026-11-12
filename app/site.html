@@ -43,6 +43,10 @@ select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-r
 .ev.fall{color:#fca5a5}.ev.zone_entry{color:#fdba74}.ev.ack,.ev.fall_cancelled{color:#86efac}
 @keyframes pulse{0%{r:1.2;opacity:1}100%{r:6;opacity:0}}
 .pulse{animation:pulse 1.2s ease-out infinite;fill:none;stroke:#ef4444;stroke-width:.5}
+.ctl{display:grid;gap:10px;font-size:14px}
+.ctl label{display:grid;gap:4px}.ctl label.row{display:flex;align-items:center;gap:8px}
+.ctl input[type=range]{width:100%}.ctl input#cmsg{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit}
+.cstat{color:var(--muted);font-size:13px;min-height:18px}
 @media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:60vh auto}aside{border:0}}
 </style>
 </head>
@@ -73,6 +77,20 @@ select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-r
         <select id="wzone"></select>
         <select id="wlang"></select>
         <button class="btn" id="wadd" style="grid-column:1/-1">إضافة / تحديث عامل</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>التحكم في المحطة</h2>
+      <div class="ctl">
+        <label>المنطقة <select id="czone"></select></label>
+        <label class="row"><input type="checkbox" id="cdemo"> وضع العرض (Demo)</label>
+        <label>إضافة حرارة للعرض: <b id="coffv">0</b>°
+          <input type="range" id="coff" min="-10" max="25" step="1" value="0"></label>
+        <label>ضوء التحذير (الريلاي)
+          <select id="crelay"><option value="auto">تلقائي</option><option value="on">تشغيل</option><option value="off">إيقاف</option></select></label>
+        <label>رسالة على شاشة المحطة <input id="cmsg" maxlength="16" placeholder="مثال: STOP WORK" dir="ltr"></label>
+        <button class="btn" id="csend">إرسال للمحطة</button>
+        <div id="cstat" class="cstat"></div>
       </div>
     </div>
     <div class="card"><h2>آخر الأحداث</h2><div id="events"><div class="ev" style="color:var(--muted)">لا أحداث بعد</div></div></div>
@@ -162,7 +180,7 @@ function paint(){
     const s = state.zones[z]||{}, lv = s.level;
     const c = lv===undefined ? "var(--none)" : `var(${LEVEL[lv][1]})`;
     const meta = lv===undefined ? (s.work_type ? `مُسجّلة (${s.work_type}) – بانتظار المحطة` : "غير مُسجّلة") :
-      `${LEVEL[lv][0]} ${Math.round(s.risk_score)} · \u200E${Math.round(s.temperature)}°C\u200E · رياح ${Math.round(s.wind_speed)} كم/س${s.low_light?" · إضاءة ضعيفة":""} · ${s.time||""}`;
+      `${LEVEL[lv][0]} ${Math.round(s.risk_score)} · \u200E${Math.round(s.temperature)}°C\u200E · رياح ${Math.round(s.wind_speed)} كم/س${s.low_light?" · إضاءة ضعيفة":""}${s.loud?" · ضوضاء":""}${s.near?" · اقتراب":""}${s.motion?" · حركة":""}${s.demo?" · عرض":""} · ${s.time||""}`;
     return `<div class="zone"><span class="dot" style="background:${c}"></span><b dir="ltr">${z}</b><span class="meta">${meta}</span></div>`;
   }).join("") || '<div style="color:var(--muted)">لا توجد طبقات ZONE_ في المخطط</div>';
   $("workers").innerHTML = state.workers.map(w=>`
@@ -176,7 +194,15 @@ function paint(){
 async function saveWorker(w){
   try{ await fetch(api()+"/worker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(w)}); poll(); }catch(e){}
 }
-function fillZoneSelect(){ $("wzone").innerHTML = zoneIds.map(z=>`<option>${z}</option>`).join(""); }
+function fillZoneSelect(){ const o = zoneIds.map(z=>`<option>${z}</option>`).join(""); $("wzone").innerHTML = o; $("czone").innerHTML = o; }
+$("coff").oninput = ()=> $("coffv").textContent = $("coff").value;
+$("csend").onclick = async ()=>{
+  const body = {zone_id:$("czone").value, demo:$("cdemo").checked, offset:+$("coff").value, relay:$("crelay").value, message:$("cmsg").value.trim()};
+  if (typeof demo!=="undefined" && demo && !everOk){ $("cstat").textContent = "وضع العرض التجريبي: شغّل الخادم ليصل الأمر للمحطة"; return; }
+  try{ const r = await fetch(api()+"/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+       const j = await r.json(); $("cstat").textContent = `أُرسل الأمر #${j.seq} — المحطة تطبّقه خلال ثانيتين`; }
+  catch(e){ $("cstat").textContent = "تعذّر الإرسال — تأكد أن الخادم يعمل"; }
+};
 $("wlang").innerHTML = Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 $("wadd").onclick = ()=>{ const id=$("wid").value.trim(); if(!id) return; saveWorker({worker_id:id,name:$("wname").value.trim(),zone_id:$("wzone").value,lang:+$("wlang").value}); };
 
