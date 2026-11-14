@@ -47,6 +47,8 @@ const char* ZONE_ID       = "Z-A";               // Z-A / Z-B / Z-C
 #define LED_GREEN   14
 #define LED_YELLOW  26
 #define LED_RED     27
+#define PIN_BUZZER  25     // 5V active buzzer through an S8050 transistor (1k to the base)
+#define USE_BUZZER  1      // 0 = no buzzer wired
 
 DHT dht(PIN_DHT, DHT11);
 Adafruit_SSD1306 oled(128, 64, &Wire, -1, 100000, 100000);   // slow I2C = stable with many wires
@@ -68,7 +70,7 @@ String relayMode = "auto";     // auto / on / off
 String lcdMessage = "";
 long  lastSeq = -1;
 
-unsigned long tRead = 0, tSend = 0, tCmd = 0, tLastEvent = 0;
+unsigned long tRead = 0, tSend = 0, tCmd = 0, tLastEvent = 0, tBuzzLast = 0;
 const char* NAMES[] = {"LOW", "MEDIUM", "HIGH"};
 
 // ------------------------------------------------------------- helpers
@@ -222,6 +224,7 @@ void setup() {
   Serial.begin(115200); delay(500);
   pinMode(LED_GREEN, OUTPUT); pinMode(LED_YELLOW, OUTPUT); pinMode(LED_RED, OUTPUT);
   pinMode(PIN_RELAY, OUTPUT);
+  pinMode(PIN_BUZZER, OUTPUT); digitalWrite(PIN_BUZZER, LOW);
   pinMode(PIN_JOY_SW, INPUT_PULLUP);
   pinMode(PIN_PIR, INPUT_PULLDOWN);
   Wire.begin(21, 22); Wire.setClock(100000);
@@ -239,6 +242,8 @@ void setup() {
 
   int leds[] = {LED_GREEN, LED_YELLOW, LED_RED};                 // LED self-test
   for (int i = 0; i < 3; i++) { digitalWrite(leds[i], HIGH); delay(300); digitalWrite(leds[i], LOW); }
+  if (USE_BUZZER) { digitalWrite(PIN_BUZZER, HIGH); delay(120); digitalWrite(PIN_BUZZER, LOW); }   // buzzer self-test
+  delay(300);
 
   long sum = 0;                                                 // sound calibration (3 s quiet)
   for (int i = 0; i < 40; i++) sum += readSound();
@@ -280,7 +285,7 @@ void loop() {
     if (isnan(tempC)) { Serial.println("DHT11 read failed"); return; }
 
     sound  = readSound();
-    loud   = sound > quietSound + 150;
+    loud   = sound > quietSound + 150 && now - tBuzzLast > 400;   // ignore our own buzzer
     nearBy = analogRead(PIN_IR) < 1000;
     motion = digitalRead(PIN_PIR) == HIGH;
     heatIdx = dht.computeHeatIndex(tempC, hum, false);
@@ -304,6 +309,15 @@ void loop() {
     Serial.printf("T=%.1f H=%.0f HI=%.1f SND=%d %s%s%s RISK=%s %s%s\n",
                   tempC, hum, heatIdx, sound, loud ? "LOUD " : "", nearBy ? "NEAR " : "",
                   motion ? "MOTION " : "", NAMES[level], online ? "[WEB]" : "[local]", demo ? " DEMO" : "");
+  }
+
+  // buzzer: KEEP OUT = fast beeps, HIGH risk = one short beep every 2 s, otherwise silent
+  if (USE_BUZZER) {
+    bool on = false;
+    if (alarmOn)         on = (now / 150) % 2;
+    else if (level == 2) on = (now % 2000) < 150;
+    digitalWrite(PIN_BUZZER, on);
+    if (on) tBuzzLast = now;
   }
 
 #if USE_WIFI
