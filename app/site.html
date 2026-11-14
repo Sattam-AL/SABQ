@@ -88,8 +88,10 @@ select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-r
           <input type="range" id="coff" min="-10" max="25" step="1" value="0"></label>
         <label>ضوء التحذير (الريلاي)
           <select id="crelay"><option value="auto">تلقائي</option><option value="on">تشغيل</option><option value="off">إيقاف</option></select></label>
+        <label>مستوى الخوذة (يدوي)
+          <select id="clevel"><option value="-1">تلقائي (من المحطة)</option><option value="0">آمن 🟢</option><option value="1">تنبيه 🟡</option><option value="2">خطر 🔴</option></select></label>
         <label>رسالة على شاشة المحطة <input id="cmsg" maxlength="16" placeholder="مثال: STOP WORK" dir="ltr"></label>
-        <button class="btn" id="csend">إرسال للمحطة</button>
+        <button class="btn" id="csend">إرسال للمحطة والخوذة</button>
         <div id="cstat" class="cstat"></div>
       </div>
     </div>
@@ -197,7 +199,7 @@ async function saveWorker(w){
 function fillZoneSelect(){ const o = zoneIds.map(z=>`<option>${z}</option>`).join(""); $("wzone").innerHTML = o; $("czone").innerHTML = o; }
 $("coff").oninput = ()=> $("coffv").textContent = $("coff").value;
 $("csend").onclick = async ()=>{
-  const body = {zone_id:$("czone").value, demo:$("cdemo").checked, offset:+$("coff").value, relay:$("crelay").value, message:$("cmsg").value.trim()};
+  const body = {zone_id:$("czone").value, demo:$("cdemo").checked, offset:+$("coff").value, relay:$("crelay").value, message:$("cmsg").value.trim(), level:+$("clevel").value};
   if (typeof demo!=="undefined" && demo && !everOk){ $("cstat").textContent = "وضع العرض التجريبي: شغّل الخادم ليصل الأمر للمحطة"; return; }
   try{ const r = await fetch(api()+"/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
        const j = await r.json(); $("cstat").textContent = `أُرسل الأمر #${j.seq} — المحطة تطبّقه خلال ثانيتين`; }

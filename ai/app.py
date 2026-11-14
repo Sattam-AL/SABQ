@@ -3,6 +3,7 @@ Run: python -m uvicorn app:app --host 0.0.0.0 --port 8000
 Docs: http://localhost:8000/docs
 """
 
+import time
 from datetime import datetime
 from typing import List, Literal
 
@@ -183,7 +184,8 @@ def receive_reading(r: StationReading):
         live_status[r.zone_id] = {**shown, "temperature": r.temperature, "humidity": r.humidity,
                                   "wind_speed": r.wind_speed, "time": datetime.now().strftime("%H:%M:%S"),
                                   "noise": r.noise, "loud": r.loud, "near": r.near, "motion": r.motion,
-                                  "demo": r.demo, "command": commands.get(r.zone_id, {}).get("seq", 0)}
+                                  "demo": r.demo, "command": commands.get(r.zone_id, {}).get("seq", 0),
+                                  "ts": time.time()}
 
     # Return alarm level to station
     return out
@@ -192,9 +194,19 @@ def receive_reading(r: StationReading):
 # 8. Helmet tags poll the live level of their zone
 @app.get("/status/{zone_id}")
 def zone_status(zone_id: str, worker_id: str | None = None):
-    if zone_id not in live_status:
-        raise HTTPException(status_code=404, detail="No live reading for this zone yet")
-    out = dict(live_status[zone_id])
+    live = live_status.get(zone_id)
+    station_online = live is not None and time.time() - live.get("ts", 0) < 20
+    cmd = commands.get(zone_id, {})
+    if station_online and cmd.get("level") is None:
+        out = dict(live)
+    elif zone_id in zone_data or live is not None:
+        # no station online (or the engineer forced a level): use the level set on the website, default safe
+        lvl = cmd.get("level") if cmd.get("level") is not None else (live["level"] if live else 0)
+        rl = ["low", "medium", "high"][lvl]
+        out = {**(live or {}), "zone_id": zone_id, "level": lvl, "risk_level": rl,
+               "alert_id": {0: "001", 1: "002", 2: "003"}[lvl], "source": "website"}
+    else:
+        raise HTTPException(status_code=404, detail="Unknown zone")
     w = workers.get(worker_id) if worker_id else None
     if w:
         out["lang"] = w["lang"]          # SD folder chosen on the website (1 ar, 2 ur, 3 hi, 4 bn, 5 ne, 6 en)
@@ -258,6 +270,7 @@ class Command(BaseModel):
     offset: float | None = None         # demo temperature offset (deg C)
     relay: Literal["auto", "on", "off"] | None = None   # warning light
     message: str | None = None          # short text shown on the station LCD (<= 16 chars)
+    level: int | None = Field(None, ge=-1, le=2)  # helmet level forced from the website (-1 = back to automatic)
 
 
 commands = {}
@@ -270,6 +283,8 @@ def set_command(c: Command):
     for k, v in c.model_dump().items():
         if v is not None and k != "zone_id":
             cur[k] = v
+    if cur.get("level") == -1:
+        cur["level"] = None             # automatic again (station / model decides)
     cur["seq"] += 1
     commands[c.zone_id] = cur
     return cur
