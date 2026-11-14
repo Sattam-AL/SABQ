@@ -67,6 +67,7 @@ float apiScore = NAN;
 bool  demo = false;
 float demoOffset = 0;
 String relayMode = "auto";     // auto / on / off
+int   manualLevel = -1;        // risk level forced on the website (-1 = sensors + AI decide)
 String lcdMessage = "";
 long  lastSeq = -1;
 
@@ -165,8 +166,9 @@ void getCommand() {
           demoOffset = c["offset"] | demoOffset;
           relayMode  = String((const char*)(c["relay"] | "auto"));
           lcdMessage = String((const char*)(c["message"] | ""));
-          Serial.printf("WEB CMD #%ld demo=%d offset=%.1f relay=%s msg=%s\n",
-                        seq, demo, demoOffset, relayMode.c_str(), lcdMessage.c_str());
+          manualLevel = c["level"].isNull() ? -1 : (int)c["level"];
+          Serial.printf("WEB CMD #%ld demo=%d offset=%.1f relay=%s level=%d msg=%s\n",
+                        seq, demo, demoOffset, relayMode.c_str(), manualLevel, lcdMessage.c_str());
         }
         lastSeq = seq;
       }
@@ -294,6 +296,7 @@ void loop() {
     level = heatLevel(heatIdx);
     if (online && apiLevel > level) level = apiLevel;
     if (loud && level < 2) level++;
+    if (manualLevel >= 0 && manualLevel <= 2) level = manualLevel;   // engineer forced the level on the website
 
     alarmOn = level == 2 && (nearBy || motion);
     if (alarmOn && now - tLastEvent > 30000) { tLastEvent = now; postEvent("zone_entry"); }
