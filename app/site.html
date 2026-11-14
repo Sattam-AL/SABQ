@@ -88,7 +88,7 @@ select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-r
           <input type="range" id="coff" min="-10" max="25" step="1" value="0"></label>
         <label>ضوء التحذير (الريلاي)
           <select id="crelay"><option value="auto">تلقائي</option><option value="on">تشغيل</option><option value="off">إيقاف</option></select></label>
-        <label>مستوى الخوذة (يدوي)
+        <label>مستوى الخطر للمنطقة والخوذة (يدوي)
           <select id="clevel"><option value="-1">تلقائي (من المحطة)</option><option value="0">آمن 🟢</option><option value="1">تنبيه 🟡</option><option value="2">خطر 🔴</option></select></label>
         <label>رسالة على شاشة المحطة <input id="cmsg" maxlength="16" placeholder="مثال: STOP WORK" dir="ltr"></label>
         <button class="btn" id="csend">إرسال للمحطة والخوذة</button>
@@ -176,13 +176,13 @@ function paint(){
     const color = lv === null ? css("--none") : css(LEVEL[lv][1]);
     zoneShapes[z].forEach(sh => { sh.setAttribute("fill", color); sh.setAttribute("fill-opacity", lv===2 ? .45 : .28); sh.setAttribute("stroke", color); });
     const lab = document.querySelector(`#lab-${z} .sub`);
-    if (lab) lab.textContent = s && s.level!==undefined ? `${LEVEL[lv][0]} · ${Math.round(s.risk_score)} · \u200E${Math.round(s.temperature)}°C\u200E` : "بدون قراءة";
+    if (lab) lab.textContent = s && s.level!==undefined ? `${LEVEL[lv][0]} · ${Math.round(s.risk_score)}${s.temperature!=null ? ` · \u200E${Math.round(s.temperature)}°C\u200E` : ""}` : "بدون قراءة";
   }
   $("zones").innerHTML = zoneIds.map(z=>{
     const s = state.zones[z]||{}, lv = s.level;
     const c = lv===undefined ? "var(--none)" : `var(${LEVEL[lv][1]})`;
     const meta = lv===undefined ? (s.work_type ? `مُسجّلة (${s.work_type}) – بانتظار المحطة` : "غير مُسجّلة") :
-      `${LEVEL[lv][0]} ${Math.round(s.risk_score)} · \u200E${Math.round(s.temperature)}°C\u200E · رياح ${Math.round(s.wind_speed)} كم/س${s.low_light?" · إضاءة ضعيفة":""}${s.loud?" · ضوضاء":""}${s.near?" · اقتراب":""}${s.motion?" · حركة":""}${s.demo?" · عرض":""} · ${s.time||""}`;
+      `${LEVEL[lv][0]} ${Math.round(s.risk_score)}${s.source==="website" ? " · يدوي من الموقع" : ""}${s.temperature!=null ? ` · \u200E${Math.round(s.temperature)}°C\u200E` : ""}${s.wind_speed!=null ? ` · رياح ${Math.round(s.wind_speed)} كم/س` : ""}${s.low_light?" · إضاءة ضعيفة":""}${s.loud?" · ضوضاء":""}${s.near?" · اقتراب":""}${s.motion?" · حركة":""}${s.demo?" · عرض":""} · ${s.time||""}`;
     return `<div class="zone"><span class="dot" style="background:${c}"></span><b dir="ltr">${z}</b><span class="meta">${meta}</span></div>`;
   }).join("") || '<div style="color:var(--muted)">لا توجد طبقات ZONE_ في المخطط</div>';
   $("workers").innerHTML = state.workers.map(w=>`

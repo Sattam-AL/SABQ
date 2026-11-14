@@ -192,21 +192,28 @@ def receive_reading(r: StationReading):
 
 
 # 8. Helmet tags poll the live level of their zone
+def zone_view(zone_id: str):
+    """What the website and the helmets show for a zone: a level forced on the control panel wins,
+    otherwise the last station reading. None = no reading and no manual level."""
+    live = live_status.get(zone_id)
+    lvl = commands.get(zone_id, {}).get("level")
+    if lvl is not None:
+        base = live or {}
+        return {**base, "zone_id": zone_id, "level": lvl, "risk_level": ["low", "medium", "high"][lvl],
+                "alert_id": {0: "001", 1: "002", 2: "003"}[lvl],
+                "risk_score": base.get("risk_score", [15, 50, 85][lvl]), "source": "website",
+                "time": datetime.now().strftime("%H:%M:%S")}
+    return dict(live) if live else None
+
+
 @app.get("/status/{zone_id}")
 def zone_status(zone_id: str, worker_id: str | None = None):
-    live = live_status.get(zone_id)
-    station_online = live is not None and time.time() - live.get("ts", 0) < 20
-    cmd = commands.get(zone_id, {})
-    if station_online and cmd.get("level") is None:
-        out = dict(live)
-    elif zone_id in zone_data or live is not None:
-        # no station online (or the engineer forced a level): use the level set on the website, default safe
-        lvl = cmd.get("level") if cmd.get("level") is not None else (live["level"] if live else 0)
-        rl = ["low", "medium", "high"][lvl]
-        out = {**(live or {}), "zone_id": zone_id, "level": lvl, "risk_level": rl,
-               "alert_id": {0: "001", 1: "002", 2: "003"}[lvl], "source": "website"}
-    else:
-        raise HTTPException(status_code=404, detail="Unknown zone")
+    out = zone_view(zone_id)
+    if out is None:
+        if zone_id not in zone_data:
+            raise HTTPException(status_code=404, detail="Unknown zone")
+        # no station yet: helmets start safe until the station or the website sets a level
+        out = {"zone_id": zone_id, "level": 0, "risk_level": "low", "alert_id": "001", "source": "default"}
     w = workers.get(worker_id) if worker_id else None
     if w:
         out["lang"] = w["lang"]          # SD folder chosen on the website (1 ar, 2 ur, 3 hi, 4 bn, 5 ne, 6 en)
@@ -217,7 +224,7 @@ def zone_status(zone_id: str, worker_id: str | None = None):
 # 8b. All zones at once (site website / CAD plan)
 @app.get("/status-all")
 def status_all():
-    return {"zones": {z: {**zone_data.get(z, {}), **live_status.get(z, {})} for z in set(zone_data) | set(live_status)},
+    return {"zones": {z: {**zone_data.get(z, {}), **(zone_view(z) or {})} for z in set(zone_data) | set(live_status)},
             "workers": list(workers.values())}
 
 
