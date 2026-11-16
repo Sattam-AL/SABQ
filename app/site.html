@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#0b1220;--panel:#121b2e;--line:#22304d;--ink:#e6edf7;--muted:#8fa0bd;--cad:#7f93b8;--accent:#f0b429;
   --low:#22c55e;--med:#f59e0b;--high:#ef4444;--none:#64748b}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
 header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 header h1{margin:0;font-size:22px;color:var(--accent)}
@@ -47,6 +47,21 @@ select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-r
 .ctl label{display:grid;gap:4px}.ctl label.row{display:flex;align-items:center;gap:8px}
 .ctl input[type=range]{width:100%}.ctl input#cmsg{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit}
 .cstat{color:var(--muted);font-size:13px;min-height:18px}
+.vit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.vit span{background:#0b1220;border:1px solid var(--line);border-radius:999px;padding:2px 8px;direction:ltr}
+.vit span.bad{border-color:var(--high);color:#fca5a5}
+.vit .src{direction:rtl;color:var(--muted)}
+.w .name{cursor:pointer;text-decoration:underline dotted var(--muted)}
+.swap{grid-column:1/-1;background:#3b0d0d;border:1px solid var(--high);color:#fecaca;border-radius:8px;padding:6px 8px;font-size:13px}
+.ev.vitals_alert{color:#fda4af}.ev.helmet_swap{color:#f87171;font-weight:600}
+#prof{position:fixed;inset:0;background:rgba(3,7,15,.75);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+#prof .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(720px,100%);max-height:100%;overflow:auto;padding:18px;display:grid;gap:14px}
+#prof h3{margin:0;color:var(--accent);font-size:20px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kv div{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:8px}
+.kv b{display:block;font-size:20px;direction:ltr;text-align:right}.kv small{color:var(--muted)}
+#hrchart{width:100%;height:150px;background:#0b1220;border:1px solid var(--line);border-radius:10px}
+.note2{color:var(--muted);font-size:13px}
 @media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:60vh auto}aside{border:0}}
 </style>
 </head>
@@ -80,6 +95,15 @@ select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-r
       </div>
     </div>
     <div class="card">
+      <h2>العلامات الحيوية</h2>
+      <div class="ctl">
+        <label class="row"><input type="checkbox" id="vsim"> محاكاة حساسات الخوذة (تجريبي)</label>
+        <label>السيناريو
+          <select id="vscen"><option value="normal">طبيعي</option><option value="heat">إجهاد حراري</option><option value="swap">عامل ثاني لابس الخوذة</option><option value="confined">مكان مغلق (أكسجين منخفض)</option></select></label>
+        <div class="note2">الحساسات الحقيقية ترسل لنفس الخدمة <span dir="ltr">POST /vitals</span>، فتنضاف للخوذة بدون أي تغيير في الموقع. اضغط اسم العامل لفتح ملفه.</div>
+      </div>
+    </div>
+    <div class="card">
       <h2>التحكم في المحطة</h2>
       <div class="ctl">
         <label>المنطقة <select id="czone"></select></label>
@@ -98,12 +122,21 @@ select{background:#0b1220;border:1px solid var(--line);color:var(--ink);border-r
     <div class="card"><h2>آخر الأحداث</h2><div id="events"><div class="ev" style="color:var(--muted)">لا أحداث بعد</div></div></div>
   </aside>
 </main>
+<div id="prof" hidden><div class="box" role="dialog" aria-label="ملف العامل">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="pname"></h3><button class="btn" id="pclose">إغلاق</button></div>
+  <div id="pmeta" class="note2"></div>
+  <div id="pswap"></div>
+  <div class="kv" id="pkv"></div>
+  <div><div class="note2" style="margin-bottom:6px">نبض القلب (آخر القراءات) · الخط المتقطع = المعدل الطبيعي لهذا العامل</div><svg id="hrchart" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+  <div><div class="note2" style="margin-bottom:6px">آخر الأحداث لهذا العامل</div><div id="pev"></div></div>
+  <button class="btn" id="preset">إعادة تعلّم المعدل الطبيعي (عامل جديد على هذه الخوذة)</button>
+</div></div>
 <script src="vendor/dxf-parser.js"></script>
 <script src="cad/site_plan.js"></script>
 <script>
 const LANGS = {1:"العربية",2:"اردو",3:"हिन्दी",5:"नेपाली",6:"English"};   // 4 = Bengali: no recorded audio yet
 const LEVEL = {0:["منخفض","--low"],1:["متوسط","--med"],2:["عالي","--high"]};
-const EVT = {fall:"سقوط عامل",fall_cancelled:"العامل بخير – أُلغي البلاغ",ack:"العامل استلم التنبيه",zone_entry:"دخول منطقة خطرة"};
+const EVT = {vitals_alert:"تنبيه علامات حيوية",helmet_swap:"الخوذة لابسها شخص غير صاحبها",fall:"سقوط عامل",fall_cancelled:"العامل بخير – أُلغي البلاغ",ack:"العامل استلم التنبيه",zone_entry:"دخول منطقة خطرة"};
 const $ = id => document.getElementById(id);
 const svg = $("svg"); const NS = "http://www.w3.org/2000/svg";
 let zoneShapes = {}, zoneIds = [], state = {zones:{},workers:[]};
@@ -185,10 +218,17 @@ function paint(){
       `${LEVEL[lv][0]} ${Math.round(s.risk_score)}${s.source==="website" ? " · يدوي من الموقع" : ""}${s.temperature!=null ? ` · \u200E${Math.round(s.temperature)}°C\u200E` : ""}${s.wind_speed!=null ? ` · رياح ${Math.round(s.wind_speed)} كم/س` : ""}${s.low_light?" · إضاءة ضعيفة":""}${s.loud?" · ضوضاء":""}${s.near?" · اقتراب":""}${s.motion?" · حركة":""}${s.demo?" · عرض":""} · ${s.time||""}`;
     return `<div class="zone"><span class="dot" style="background:${c}"></span><b dir="ltr">${z}</b><span class="meta">${meta}</span></div>`;
   }).join("") || '<div style="color:var(--muted)">لا توجد طبقات ZONE_ في المخطط</div>';
-  $("workers").innerHTML = state.workers.map(w=>`
-    <div class="w"><div><div class="name">${w.name||w.worker_id}</div><div class="zid" dir="ltr">${w.worker_id} · ${w.zone_id}</div></div>
-    <select data-w="${w.worker_id}" aria-label="لغة ${w.worker_id}">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${+k===w.lang?"selected":""}>${v}</option>`).join("")}</select></div>`).join("")
+  const VT = state.vitals||{};
+  $("workers").innerHTML = state.workers.map(w=>{
+    const v = VT[w.worker_id]||{}, L = v.latest, fl = v.flags||[];
+    const bad = k => fl.some(f=>f.includes(k)) ? "bad" : "";
+    const vit = L ? `<div class="vit"><span class="${bad("نبض")||bad("إجهاد")}">❤ ${Math.round(L.hr)} bpm</span><span class="${bad("الدم")}">SpO₂ ${Math.round(L.spo2)}%</span><span class="${bad("الجسم")}">${L.body_temp.toFixed(1)}°C</span><span class="${bad("تعرّق")}">💧 ${Math.round(L.sweat)}</span>${L.o2_air!=null?`<span class="${bad("الهواء")}">O₂ air ${L.o2_air.toFixed(1)}%</span>`:""}<span class="src">${L.source==="sim"?"تجريبي":"حساس"}</span></div>` : "";
+    const sw = v.swap ? `<div class="swap">⚠ القراءات ما تطابق ملف ${w.name||w.worker_id}، يمكن عامل ثاني لابس الخوذة</div>` : "";
+    return `<div class="w"><div><div class="name" data-p="${w.worker_id}">${w.name||w.worker_id}</div><div class="zid" dir="ltr">${w.worker_id} · ${w.zone_id}</div></div>
+    <select data-w="${w.worker_id}" aria-label="لغة ${w.worker_id}">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${+k===w.lang?"selected":""}>${v}</option>`).join("")}</select>${vit}${sw}</div>`}).join("")
     || '<div style="color:var(--muted)">أضف عامل وحدّد لغة تنبيهه، والخوذة تتبعها مباشرة.</div>';
+  document.querySelectorAll("#workers .name").forEach(n=>n.onclick=()=>openProfile(n.dataset.p));
+  if (openId) renderProfile();
   document.querySelectorAll("#workers select").forEach(s=>s.onchange=()=>{
     const w = state.workers.find(x=>x.worker_id===s.dataset.w); saveWorker({...w, lang:+s.value});
   });
@@ -208,13 +248,65 @@ $("csend").onclick = async ()=>{
 $("wlang").innerHTML = Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 $("wadd").onclick = ()=>{ const id=$("wid").value.trim(); if(!id) return; saveWorker({worker_id:id,name:$("wname").value.trim(),zone_id:$("wzone").value,lang:+$("wlang").value}); };
 
+
+// ---------- worker profile + vitals ----------
+let openId = null, profData = null, lastEvents = [];
+async function openProfile(id){ openId = id; $("prof").hidden = false; await renderProfile(true); }
+async function renderProfile(fetchIt){
+  const w = state.workers.find(x=>x.worker_id===openId); if(!w) return;
+  try{ profData = await (await fetch(api()+"/vitals/"+encodeURIComponent(openId))).json(); }catch(e){ return; }
+  const h = profData.history||[], L = h[h.length-1], b = profData.baseline, z = (state.zones||{})[w.zone_id]||{};
+  $("pname").textContent = `ملف العامل: ${w.name||w.worker_id}`;
+  $("pmeta").innerHTML = `<span dir="ltr">${w.worker_id}</span> · المنطقة <span dir="ltr">${w.zone_id}</span>${z.level!==undefined?` (${LEVEL[z.level][0]})`:""} · لغة التنبيه: ${LANGS[w.lang]||w.lang} · ${L?(L.source==="sim"?"بيانات تجريبية":"من حساس الخوذة"):"لا توجد قراءات بعد، شغّل المحاكاة أو وصّل الحساس"}`;
+  $("pswap").innerHTML = profData.swap ? `<div class="swap">⚠ القراءات الحالية بعيدة عن المعدل الطبيعي لـ${w.name||w.worker_id} وهو مرتاح: يمكن الخوذة مع شخص ثاني. تأكد قبل الاعتماد على التنبيهات.</div>` : "";
+  const cell=(t,val,base,u)=>`<div><small>${t}</small><b>${val??"—"}${val!=null?u:""}</b><small>الطبيعي: ${base??"يتعلّم…"}${base!=null?u:""}</small></div>`;
+  $("pkv").innerHTML = cell("النبض",L&&Math.round(L.hr),b&&Math.round(b.hr)," bpm")+cell("أكسجين الدم",L&&Math.round(L.spo2),b&&Math.round(b.spo2),"%")+cell("حرارة الجسم",L&&L.body_temp.toFixed(1),b&&b.body_temp," °C")+
+    `<div><small>التعرّق</small><b>${L?Math.round(L.sweat):"—"}</b><small>من 100</small></div><div><small>أكسجين الهواء</small><b>${L&&L.o2_air!=null?L.o2_air.toFixed(1)+"%":"—"}</b><small>الآمن ≥ 19.5%</small></div>`+
+    `<div><small>الحالة</small><b style="font-size:15px;direction:rtl">${(profData.flags||[]).join("، ")||"طبيعي"}</b><small>${h.length} قراءة</small></div>`;
+  const svgc=$("hrchart"), xs=h.map(r=>r.hr).filter(x=>x!=null);
+  if (xs.length>1){
+    const lo=Math.min(50,...xs), hi=Math.max(140,...xs), Y=v=>140-(v-lo)/(hi-lo)*130, X=i=>i/(xs.length-1)*600;
+    const pts=xs.map((v,i)=>`${X(i)},${Y(v)}`).join(" ");
+    svgc.innerHTML=`<line x1="0" x2="600" y1="${Y(120)}" y2="${Y(120)}" stroke="#ef4444" stroke-opacity=".5"/>`+
+      (b&&b.hr?`<line x1="0" x2="600" y1="${Y(b.hr)}" y2="${Y(b.hr)}" stroke="#94a3b8" stroke-dasharray="6 6"/>`:"")+
+      `<polygon points="0,150 ${pts} 600,150" fill="#f0b429" fill-opacity=".12"/><polyline points="${pts}" fill="none" stroke="#f0b429" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  } else svgc.innerHTML = `<text x="300" y="80" fill="#8fa0bd" text-anchor="middle" font-size="16">لا توجد قراءات كافية</text>`;
+  const pe = lastEvents.filter(e=>e.worker_id===openId);
+  $("pev").innerHTML = pe.length ? pe.map(e=>`<div class="ev ${e.type}">${e.time} · ${EVT[e.type]||e.type}${e.detail?": "+e.detail:""}</div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث</div>';
+}
+$("pclose").onclick = ()=>{ $("prof").hidden = true; openId = null; };
+$("prof").onclick = e=>{ if(e.target.id==="prof") $("pclose").onclick(); };
+$("preset").onclick = async ()=>{ if(!openId) return; try{ await fetch(api()+`/vitals/${encodeURIComponent(openId)}/reset`,{method:"POST"}); renderProfile(); }catch(e){} };
+
+// simulated helmet sensors -> same POST /vitals a real sensor will use
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ownHr={};
+function simReading(w, scen, n){
+  const base = ownHr[w.worker_id] ??= rnd(68,84);
+  if (n < 10) scen = "normal";                       // first readings teach the worker's baseline
+  const r = {worker_id:w.worker_id, source:"sim", hr:base+rnd(-3,3), spo2:rnd(97,99), body_temp:rnd(36.4,36.9), sweat:rnd(20,35)};
+  if (scen==="heat") Object.assign(r,{hr:rnd(122,138), spo2:rnd(94,96), body_temp:rnd(38.1,38.7), sweat:rnd(82,95)});
+  if (scen==="swap") Object.assign(r,{hr:base+rnd(30,38), body_temp:rnd(37.4,37.7)});
+  if (scen==="confined") Object.assign(r,{o2_air:rnd(17.6,18.9), spo2:rnd(89,91.5), hr:base+rnd(10,18)});
+  return r;
+}
+const simCount={};
+setInterval(async ()=>{
+  if (!$("vsim").checked) return;
+  for (const w of state.workers){
+    simCount[w.worker_id]=(simCount[w.worker_id]||0)+1;
+    try{ await fetch(api()+"/vitals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(simReading(w,$("vscen").value,simCount[w.worker_id]))}); }catch(e){}
+  }
+}, 2000);
+
 let lastEv = null;
 async function poll(){
   try{
     const r = await fetch(api()+"/status-all"); if(!r.ok) throw 0;
     state = await r.json(); $("conn").textContent="متصل"; $("conn").className="chip on";
     const ev = await (await fetch(api()+"/events?limit=6")).json();
-    $("events").innerHTML = ev.length ? ev.map(e=>`<div class="ev ${e.type}">${e.time} · ${EVT[e.type]||e.type} · <span dir="ltr">${e.worker_id} ${e.zone_id}</span></div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث بعد</div>';
+    try{ lastEvents = await (await fetch(api()+"/events?limit=40")).json(); }catch(e){}
+    $("events").innerHTML = ev.length ? ev.map(e=>`<div class="ev ${e.type}">${e.time} · ${EVT[e.type]||e.type}${e.detail?": "+e.detail:""} · <span dir="ltr">${e.worker_id} ${e.zone_id}</span></div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث بعد</div>';
     const top = ev[0], key = top ? top.time+top.type : "";
     document.querySelectorAll(".pulse").forEach(p=>p.style.display="none");
     if (top && (top.type==="fall"||top.type==="zone_entry")){

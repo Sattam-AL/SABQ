@@ -225,7 +225,8 @@ def zone_status(zone_id: str, worker_id: str | None = None):
 @app.get("/status-all")
 def status_all():
     return {"zones": {z: {**zone_data.get(z, {}), **(zone_view(z) or {})} for z in set(zone_data) | set(live_status)},
-            "workers": list(workers.values())}
+            "workers": list(workers.values()),
+            "vitals": {w: vitals_summary(w) for w in vitals}}
 
 
 # 8c. Workers: language + zone set from the website, read by the helmet tag
@@ -306,3 +307,90 @@ def get_command(zone_id: str):
 @app.get("/events")
 def list_events(limit: int = 20):
     return events[-limit:][::-1]
+
+
+# 12. Worker vitals: one profile per worker.
+# Today the website can simulate readings; a helmet sensor (e.g. MAX30102 + skin temp)
+# posts to the SAME endpoint later, so no other change is needed to add real sensors.
+class Vitals(BaseModel):
+    worker_id: str
+    hr: float | None = Field(None, ge=20, le=250)          # heart rate (bpm)
+    spo2: float | None = Field(None, ge=50, le=100)        # blood oxygen (%)
+    body_temp: float | None = Field(None, ge=30, le=45)    # skin temperature (deg C)
+    sweat: float | None = Field(None, ge=0, le=100)        # sweat / dehydration index (0-100)
+    o2_air: float | None = Field(None, ge=0, le=25)        # ambient oxygen (%) for confined spaces
+    source: Literal["sensor", "sim"] = "sensor"
+
+
+vitals = {}            # worker_id -> {"history": [...], "baseline": {...} | None, "flags": [...], "swap": bool}
+BASELINE_N = 10        # readings used to learn each worker's normal values
+HISTORY_N = 60
+
+
+def _flags(v: dict, zone_level: int | None) -> list:
+    f = []
+    if v.get("hr") is not None and v["hr"] >= 120: f.append("نبض مرتفع")
+    if v.get("spo2") is not None and v["spo2"] < 92: f.append("أكسجين الدم منخفض")
+    if v.get("body_temp") is not None and v["body_temp"] >= 38: f.append("حرارة الجسم مرتفعة")
+    if v.get("sweat") is not None and v["sweat"] >= 80: f.append("تعرّق شديد / جفاف")
+    if v.get("o2_air") is not None and v["o2_air"] < 19.5: f.append("أكسجين الهواء منخفض")
+    if zone_level == 2 and v.get("hr") is not None and v["hr"] >= 100: f.append("إجهاد حراري محتمل")
+    return f
+
+
+def _avg(rows, key):
+    xs = [r[key] for r in rows if r.get(key) is not None]
+    return round(sum(xs) / len(xs), 1) if xs else None
+
+
+def vitals_summary(worker_id: str) -> dict:
+    p = vitals.get(worker_id)
+    if not p:
+        return {}
+    return {"latest": p["history"][-1] if p["history"] else None, "baseline": p["baseline"],
+            "flags": p["flags"], "swap": p["swap"], "source": p["history"][-1]["source"] if p["history"] else None}
+
+
+@app.post("/vitals")
+def post_vitals(v: Vitals):
+    p = vitals.setdefault(v.worker_id, {"history": [], "baseline": None, "flags": [], "swap": False})
+    row = {**v.model_dump(), "time": datetime.now().strftime("%H:%M:%S")}
+    p["history"] = (p["history"] + [row])[-HISTORY_N:]
+    w = workers.get(v.worker_id)
+    zone = w["zone_id"] if w else None
+    zl = (zone_view(zone) or {}).get("level") if zone else None
+
+    # learn this worker's normal values from the first readings
+    if p["baseline"] is None and len(p["history"]) >= BASELINE_N:
+        first = p["history"][:BASELINE_N]
+        p["baseline"] = {"hr": _avg(first, "hr"), "body_temp": _avg(first, "body_temp"), "spo2": _avg(first, "spo2")}
+
+    old_flags, old_swap = set(p["flags"]), p["swap"]
+    p["flags"] = _flags(row, zl)
+    # helmet worn by someone else: resting readings no longer match the owner's profile
+    b = p["baseline"]
+    if b and b.get("hr") and zl != 2:
+        recent = p["history"][-3:]
+        hr3 = _avg(recent, "hr")
+        t3 = _avg(recent, "body_temp")
+        p["swap"] = bool(hr3 and abs(hr3 - b["hr"]) > 25 and (t3 is None or b.get("body_temp") is None or abs(t3 - b["body_temp"]) > 0.6))
+    if p["flags"] and set(p["flags"]) != old_flags:
+        events.append({"type": "vitals_alert", "worker_id": v.worker_id, "zone_id": zone or "-",
+                       "detail": "، ".join(p["flags"]), "time": row["time"]})
+    if p["swap"] and not old_swap:
+        events.append({"type": "helmet_swap", "worker_id": v.worker_id, "zone_id": zone or "-", "time": row["time"]})
+    return vitals_summary(v.worker_id)
+
+
+@app.get("/vitals/{worker_id}")
+def get_vitals(worker_id: str):
+    p = vitals.get(worker_id)
+    if not p:
+        return {"worker_id": worker_id, "history": [], "baseline": None, "flags": [], "swap": False}
+    return {"worker_id": worker_id, **p}
+
+
+@app.post("/vitals/{worker_id}/reset")
+def reset_vitals(worker_id: str):
+    vitals.pop(worker_id, None)
+    return {"worker_id": worker_id, "reset": True}
