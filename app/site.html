@@ -334,8 +334,12 @@ function drawDxf(text){
   const gZ = el("g",{}), gC = el("g",{}), gT = el("g",{}), gL = el("g",{id:"labels"});
   for (const e of dxf.entities){
     const z = zoneIdFromLayer(e.layer);
-    const stroke = z ? "#cbd5e1" : css("--cad");
-    const base = {fill:"none", stroke, "stroke-width": (z?1.6:1)*sw, "vector-effect":"non-scaling-stroke"};
+    const L = (e.layer||"").toUpperCase();
+    const LC = {WALL:"#b9c8e6", COLUMN:"#d6e0f5", GRID:"#3d5580", DIM:"#6b8cc4", DOOR:"#8fa6d1", STAIR:"#a3b5da",
+                FURN:"#4d6390", CRANE:"#f5c518", SCAFFOLD:"#c9a227", TITLE:"#7f93bb", ROAD:"#55688f", STATION:"#38bdf8"};
+    const stroke = z ? "#cbd5e1" : (LC[L] || css("--cad"));
+    const wgt = z ? 1.6 : L==="WALL" ? 1.5 : L==="GRID"||L==="FURN" ? .7 : 1;
+    const base = {fill:"none", stroke, "stroke-width": wgt*sw, "vector-effect":"non-scaling-stroke"};
     let shape = null, parent = z ? gZ : gC;
     if ((e.type==="LWPOLYLINE"||e.type==="POLYLINE") && e.vertices){
       const pts = e.vertices.map(v=>`${v.x},${-v.y}`).join(" ");
@@ -352,7 +356,7 @@ function drawDxf(text){
     } else if ((e.type==="TEXT"||e.type==="MTEXT") && (e.startPoint||e.position)){
       const p = e.startPoint||e.position, h = e.textHeight||e.height||1;
       if (z) continue;                       // zone names are drawn by the live labels
-      const t = el("text", {x:p.x, y:-p.y, "font-size":h, fill:css("--muted"), "font-family":"Segoe UI,Arial", direction:"ltr"}, gT);
+      const t = el("text", {x:p.x, y:-p.y, "font-size":h, fill:(LC[L] && L!=="GRID" ? LC[L] : L==="GRID" ? "#7f93bb" : css("--muted")), "font-family":"Segoe UI,Arial", direction:"ltr"}, gT);
       t.textContent = (e.text||"").replace(/\\P/g," ").replace(/\{|\}/g,"");
     }
     if (z && shape && (shape.tagName==="polygon"||shape.tagName==="circle")){
@@ -379,7 +383,7 @@ function paint(){
   for (const z of zoneIds){
     const s = state.zones[z], lv = s && s.level !== undefined ? s.level : null;
     const color = lv === null ? css("--none") : css(LEVEL[lv][1]);
-    zoneShapes[z].forEach(sh => { sh.setAttribute("fill", color); sh.setAttribute("fill-opacity", lv===2 ? .45 : .28); sh.setAttribute("stroke", color); });
+    zoneShapes[z].forEach(sh => { sh.setAttribute("fill", color); sh.setAttribute("fill-opacity", lv===2 ? .30 : .18); sh.setAttribute("stroke", color); });
     const lab = document.querySelector(`#lab-${z} .sub`);
     if (lab) lab.textContent = s && s.level!==undefined ? `${LEVEL[lv][0]} · ${Math.round(s.risk_score)}${s.temperature!=null ? ` · \u200E${Math.round(s.temperature)}°C\u200E` : ""}` : "بدون قراءة";
   }
