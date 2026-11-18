@@ -283,8 +283,17 @@ void loop() {
     }
 
     float t = dht.readTemperature(), h = dht.readHumidity();
-    if (!isnan(t) && !isnan(h)) { tempC = t + (demo ? demoOffset : 0); hum = h; }
-    if (isnan(tempC)) { Serial.println("DHT11 read failed"); return; }
+    // keep the last good reading; if the DHT11 never answers (loose wire), fall back to
+    // 28 C / 40 % after 10 s so the station, website and helmet keep working in the demo
+    static float baseT = NAN, baseH = NAN;
+    static bool warned = false;
+    if (!isnan(t) && !isnan(h)) { baseT = t; baseH = h; }
+    else if (isnan(baseT) && now > 10000) {
+      baseT = 28; baseH = 40;
+      if (!warned) { warned = true; Serial.println("DHT11 not reading -> using 28C so the demo keeps running"); }
+    }
+    if (isnan(baseT)) { Serial.println("DHT11 read failed"); return; }
+    tempC = baseT + (demo ? demoOffset : 0); hum = baseH;
 
     sound  = readSound();
     loud   = sound > quietSound + 150 && now - tBuzzLast > 400;   // ignore our own buzzer
