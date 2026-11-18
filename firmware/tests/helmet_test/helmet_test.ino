@@ -77,11 +77,12 @@ void setup() {
 
   // 4) DFPlayer  (real handshake; tries TX/RX normal, then swapped)
   int rxPin = DF_RX, txPin = DF_TX;
-  for (int pass = 0; pass < 2 && !hasDf; pass++) {
-    if (pass == 1) { dfSerial.end(); rxPin = DF_TX; txPin = DF_RX; }
+  for (int pass = 0; pass < 4 && !hasDf; pass++) {
+    dfSerial.end();
+    if (pass % 2 == 1) { rxPin = DF_TX; txPin = DF_RX; } else { rxPin = DF_RX; txPin = DF_TX; }
     dfSerial.begin(9600, SERIAL_8N1, rxPin, txPin);
     delay(1500);
-    hasDf = df.begin(dfSerial, true, true);      // true handshake: only OK if the module answers
+    hasDf = df.begin(dfSerial, true, pass < 2);  // passes 2-3: no reset (some clone chips ignore reset)
   }
   if (hasDf) {
     if (rxPin != DF_RX) Serial.println("[DF]    OK but RX/TX are SWAPPED -> swap the 2 wires (DF TX to RX2, DF RX to TX2)");
