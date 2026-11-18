@@ -1,0 +1,750 @@
+<title>سَبْق المخطط الحي</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>document.documentElement.dir="rtl";document.documentElement.lang="ar";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070d18;--bg2:#0a1322;--panel:#0f1a2c;--panel2:#13203a;--line:#1d2c47;--line2:#28395a;--ink:#eaf1fb;--muted:#8a9bb8;--dim:#5d6f8f;--cad:#6f85ad;
+  --accent:#f5b50a;--accent2:#ffcf4a;--low:#22c55e;--med:#f59e0b;--high:#ef4444;--none:#55657f;--info:#38bdf8;
+  --r:14px;--font:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--mono:"JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);height:100vh;display:grid;grid-template-rows:auto auto 1fr;overflow:hidden}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- top bar ---------- */
+header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:linear-gradient(180deg,#0c1628,#08101e);border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative}
+header::after{content:"";position:absolute;inset:auto 0 -1px 0;height:2px;background:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#111 14px 28px);opacity:.85}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,var(--accent2),var(--accent));display:grid;place-items:center;box-shadow:0 6px 18px rgba(245,181,10,.25)}
+.logo svg{width:26px;height:26px}
+.brand h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.2px;line-height:1.1}
+.brand h1 span{color:var(--accent);font-family:var(--mono);font-size:14px;margin-inline-start:8px;letter-spacing:2px}
+.brand .sub{color:var(--muted);font-size:12.5px}
+header .grow{flex:1}
+.clock{font-family:var(--mono);font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;direction:ltr}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#2a1d05;color:#fcd34d;border:1px solid #4a3608}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.chip.on{background:#062b1f;color:#4ade80;border-color:#0d4a33}
+.chip.on::before{animation:live 1.6s infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}100%{box-shadow:0 0 0 9px rgba(74,222,128,0)}}
+.btn{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13.5px;font-weight:500;transition:.15s}
+.btn:hover{border-color:var(--accent);color:var(--accent2)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#1a1300;border:0;font-weight:700}
+.btn.primary:hover{filter:brightness(1.08);color:#1a1300}
+.apibox{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px 4px 2px 10px}
+.apibox small{color:var(--dim);font-size:11px}
+header input[type=text]{background:transparent;border:0;color:var(--muted);padding:6px 4px;width:190px;direction:ltr;font-family:var(--mono);font-size:12.5px;outline:none}
+
+/* ---------- KPI strip ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:12px 20px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;display:flex;align-items:center;gap:12px;min-width:0;position:relative;overflow:hidden}
+.kpi .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;background:rgba(245,181,10,.1);color:var(--accent)}
+.kpi .ic svg{width:20px;height:20px}
+.kpi small{display:block;color:var(--muted);font-size:12px}
+.kpi b{display:block;font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b .u{font-size:12px;color:var(--muted);font-weight:500}
+.kpi.danger{border-color:rgba(239,68,68,.5);background:linear-gradient(180deg,rgba(239,68,68,.12),var(--panel))}
+.kpi.danger .ic{background:rgba(239,68,68,.15);color:#f87171}
+.kpi.warn .ic{background:rgba(245,158,11,.15);color:#fbbf24}
+.kpi.ok .ic{background:rgba(34,197,94,.13);color:#4ade80}
+
+/* ---------- layout ---------- */
+main{display:grid;grid-template-columns:1fr 390px;min-height:0}
+#plan{position:relative;min-width:0;min-height:0;margin:14px 0 14px 14px;margin-inline-start:20px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:radial-gradient(1200px 600px at 50% 35%,#0f1d35,#070d18)}
+#plan::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(111,133,173,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(111,133,173,.06) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+#plan svg{width:100%;height:100%;display:block;position:relative}
+.ptitle{position:absolute;top:14px;right:16px;display:flex;align-items:center;gap:10px;background:rgba(10,19,34,.88);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;backdrop-filter:blur(6px)}
+.ptitle b{color:var(--ink);font-weight:600}.ptitle span{color:var(--muted)}
+.legend{position:absolute;bottom:14px;right:16px;display:flex;gap:14px;background:rgba(10,19,34,.88);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:12.5px;backdrop-filter:blur(6px)}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
+.legend{flex-wrap:wrap;max-width:calc(100% - 400px)}
+.hint{position:absolute;bottom:14px;left:16px;background:rgba(10,19,34,.88);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--dim);max-width:340px;backdrop-filter:blur(6px)}
+aside{overflow:auto;padding:14px 20px 20px 14px;display:flex;flex-direction:column;gap:14px}
+aside h2{margin:0 0 10px;font-size:14.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}
+aside h2 i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(245,181,10,.12);color:var(--accent);font-style:normal}
+aside h2 i svg{width:15px;height:15px}
+aside h2 em{margin-inline-start:auto;font-style:normal;font-size:11.5px;color:var(--dim);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+
+/* zones */
+.zone{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px}
+.zone:last-child{margin-bottom:0}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--none);flex:none;box-shadow:0 0 0 4px rgba(255,255,255,.04)}
+.zone.l2 .dot{animation:blink .8s infinite}
+@keyframes blink{50%{opacity:.25}}
+.zone b{font-family:var(--mono);font-size:15px}
+.zone .meta{color:var(--muted);font-size:12px;min-width:0;line-height:1.5}
+.zone .score{font-family:var(--mono);font-weight:700;font-size:18px;padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.04)}
+.zone .bar{grid-column:1/-1;height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.zone .bar i{display:block;height:100%;border-radius:5px}
+.zone.l2{border-color:rgba(239,68,68,.45);background:linear-gradient(90deg,rgba(239,68,68,.1),var(--bg2))}
+
+/* workers */
+.w{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;padding:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#1e3a5f,#15294a);color:var(--accent2);font-weight:700;font-size:14px;border:1px solid var(--line2)}
+.w .name{font-weight:600;cursor:pointer}
+.w .name:hover{color:var(--accent2)}
+.w .zid{color:var(--dim);font-size:12px;font-family:var(--mono)}
+select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:6px 8px;font:inherit;font-size:13px}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:12px;border-top:1px dashed var(--line2)}
+.add input{background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;min-width:0}
+.vit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px}
+.vit span{background:var(--bg);border:1px solid var(--line2);border-radius:999px;padding:2px 9px;direction:ltr;font-family:var(--mono)}
+.vit span.bad{border-color:var(--high);color:#fca5a5;background:rgba(239,68,68,.08)}
+.vit .src{direction:rtl;color:var(--dim);font-family:var(--font)}
+.swap{grid-column:1/-1;background:#3b0d0d;border:1px solid var(--high);color:#fecaca;border-radius:9px;padding:7px 9px;font-size:12.5px}
+
+/* control panel */
+.ctl{display:grid;gap:12px;font-size:13.5px}
+.ctl label{display:grid;gap:6px;color:var(--muted)}.ctl label.row{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.ctl input#cmsg{background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{font:inherit;font-size:12.5px;font-weight:600;padding:9px 4px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--muted);cursor:pointer;transition:.15s}
+.seg button[data-v="0"].on{background:rgba(34,197,94,.15);border-color:var(--low);color:#4ade80}
+.seg button[data-v="1"].on{background:rgba(245,158,11,.15);border-color:var(--med);color:#fbbf24}
+.seg button[data-v="2"].on{background:rgba(239,68,68,.17);border-color:var(--high);color:#f87171}
+.seg button[data-v="-1"].on{background:rgba(56,189,248,.12);border-color:var(--info);color:#7dd3fc}
+.cstat{color:var(--muted);font-size:12.5px;min-height:18px}
+.note2{color:var(--dim);font-size:12px;line-height:1.6}
+
+/* events */
+.ev{font-size:12.5px;padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);margin-bottom:6px;border-inline-start:3px solid var(--line2);line-height:1.5}
+.ev .t{font-family:var(--mono);color:var(--dim);font-size:11.5px;margin-inline-end:6px}
+.ev.fall,.ev.sos{border-inline-start-color:var(--high);color:#fecaca}.ev.zone_entry{border-inline-start-color:#fb923c;color:#fed7aa}
+.ev.ack,.ev.fall_cancelled{border-inline-start-color:var(--low);color:#bbf7d0}
+.ev.vitals_alert{border-inline-start-color:#fb7185;color:#fecdd3}.ev.helmet_swap{border-inline-start-color:#f87171;color:#fca5a5;font-weight:600}
+
+/* map pulse */
+@keyframes pulse{0%{r:1.2;opacity:1}100%{r:6;opacity:0}}
+.pulse{animation:pulse 1.2s ease-out infinite;fill:none;stroke:#ef4444;stroke-width:.5}
+
+/* fall banner + toasts */
+#alarm{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 20px;background:linear-gradient(90deg,#7f1010,#dc2626,#7f1010);color:#fff;font-weight:700;font-size:18px;box-shadow:0 10px 40px rgba(220,38,38,.45);animation:alarm 1s infinite}
+#alarm .big{font-size:26px}
+#alarm button{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+@keyframes alarm{50%{filter:brightness(1.25)}}
+#toasts{position:fixed;bottom:90px;left:44px;z-index:35;display:grid;gap:8px;width:min(360px,calc(100% - 36px))}
+.toast{background:var(--panel2);border:1px solid var(--line2);border-inline-start:4px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:tin .35s ease-out}
+.toast.ack,.toast.fall_cancelled{border-inline-start-color:var(--low)}.toast.fall,.toast.sos{border-inline-start-color:var(--high)}
+@keyframes tin{from{transform:translateY(12px);opacity:0}}
+
+/* profile modal */
+#prof{position:fixed;inset:0;background:rgba(3,7,15,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30;backdrop-filter:blur(4px)}
+#prof .box{background:var(--panel);border:1px solid var(--line2);border-radius:18px;width:min(760px,100%);max-height:100%;overflow:auto;padding:20px;display:grid;gap:14px}
+#prof h3{margin:0;color:var(--accent2);font-size:20px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.kv b{display:block;font-size:21px;direction:ltr;text-align:right;font-family:var(--mono)}.kv small{color:var(--muted)}
+#hrchart{width:100%;height:150px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+
+/* tabs + engineers */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;position:sticky;top:0;z-index:5}
+.tabs button{font:inherit;font-size:13.5px;font-weight:600;padding:9px;border-radius:9px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--panel2);color:var(--accent2);box-shadow:inset 0 0 0 1px var(--line2)}
+.tabs button span{font-family:var(--mono);font-size:11px;background:var(--bg);border-radius:6px;padding:1px 6px;margin-inline-start:6px;color:var(--muted)}
+.day{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.day b{font-size:15px}.day small{color:var(--muted);font-size:12px}
+.prog{height:7px;border-radius:7px;background:var(--line);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:7px}
+.floors{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.floors div{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:6px;text-align:center;font-size:11.5px;color:var(--muted)}
+.floors div b{display:block;font-size:16px;color:var(--ink);font-family:var(--mono)}
+.floors div.has{border-color:rgba(245,181,10,.45);color:var(--accent2)}
+.eng{padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px;cursor:pointer;transition:.15s;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}
+.eng:hover{border-color:var(--accent)}
+.eng .av{width:40px;height:40px;grid-row:span 2}
+.eng .nm{font-weight:700;font-size:14px}
+.eng .ds{color:var(--muted);font-size:12px}
+.eng .loc{font-size:11.5px;padding:3px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line2);white-space:nowrap}
+.eng .act{grid-column:1/-1;font-size:12.5px;color:var(--ink);margin-top:4px}
+.eng .act::before{content:"▸ ";color:var(--accent)}
+.eng .prog{grid-column:1/-1;margin-top:4px;height:5px}
+.eng .ft{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim)}
+.eng.risk2{border-color:rgba(239,68,68,.5)}
+.eng .rk{font-weight:600}
+#engm{position:fixed;inset:0;background:rgba(3,7,15,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:31;backdrop-filter:blur(4px)}
+#engm .box{background:var(--panel);border:1px solid var(--line2);border-radius:18px;width:min(860px,100%);max-height:100%;overflow:auto;padding:20px;display:grid;gap:14px}
+.eh{display:flex;align-items:center;gap:14px}.eh .av{width:54px;height:54px;font-size:20px}
+.eh h3{margin:0;font-size:20px;color:var(--accent2)}.eh .grow{flex:1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sec{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.sec h4{margin:0 0 10px;font-size:13.5px;color:var(--ink)}
+.task{display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;border:1px solid var(--line);margin-bottom:6px;background:var(--bg);font-size:13px;cursor:pointer}
+.task input{accent-color:var(--low);width:16px;height:16px}
+.task.done span{text-decoration:line-through;color:var(--dim)}
+.task small{margin-inline-start:auto;font-family:var(--mono);color:var(--dim);font-size:11.5px}
+.log{position:relative;padding-inline-start:16px;border-inline-start:2px solid var(--line2);margin-inline-start:6px}
+.log div{position:relative;padding:4px 0 10px;font-size:12.5px;line-height:1.5}
+.log div::before{content:"";position:absolute;inset-inline-start:-22px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--bg2)}
+.log div.issue::before{background:var(--high)}.log div.inspection::before{background:var(--info)}.log div.progress::before{background:var(--low)}
+.log .t{font-family:var(--mono);color:var(--dim);font-size:11.5px;margin-inline-end:6px}
+.inl{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:8px}
+.inl input,.inl select,.fadd input,.fadd select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;min-width:0}
+.fadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:12px;border-top:1px dashed var(--line2)}
+.chipz{display:flex;flex-wrap:wrap;gap:6px}.chipz span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line2)}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+
+#insights{position:absolute;top:14px;left:16px;width:fit-content;max-width:calc(100% - 260px);background:rgba(8,14,34,.9);border:1px solid var(--line2);border-radius:12px;padding:6px 8px;backdrop-filter:blur(6px);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.insh{font-size:12.5px;padding:0 4px;font-weight:700;color:var(--accent2);display:flex;align-items:center;gap:6px}
+.insh::before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80;animation:live 1.6s infinite}
+.ins{display:flex;gap:7px;align-items:center;font-size:12px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--line);white-space:nowrap}
+.ins i{width:9px;height:9px;border-radius:50%}.ins b{font-family:var(--mono);font-size:13px}
+.ins small{color:var(--dim);font-size:11.5px}
+.ins em{font-style:normal;color:var(--muted);font-size:11.5px}
+.legend .lg-h::before{background:#38bdf8!important;border-radius:50%!important;box-shadow:0 0 0 2px #fff inset}
+.legend .lg-e::before{background:#f5c518!important;transform:rotate(45deg);width:9px!important;height:9px!important}
+.legend .lg-s::before{background:transparent!important;border:2px solid #38bdf8;border-radius:50%!important}
+@keyframes fr{0%{opacity:.9}100%{opacity:0}}
+.fallring{animation:fr 1.2s ease-out infinite}.fallring.f2{animation-delay:.4s}.fallring.f3{animation-delay:.8s}
+.ring{animation:fr 2.4s ease-out infinite}.ring.r2{animation-delay:.8s}.ring.r3{animation-delay:1.6s}
+#plan{background:radial-gradient(1100px 600px at 50% 30%,#101d3c,#070d1c)}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr;grid-template-rows:60vh auto}#plan{margin:14px}aside{padding:0 14px 14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---- concept look ---- */
+body{background:radial-gradient(900px 600px at 85% 0%,rgba(124,58,237,.38),transparent 70%),radial-gradient(1000px 700px at 25% 100%,rgba(37,99,235,.22),transparent 70%),linear-gradient(135deg,#17124a,#080d24 70%)}
+header{background:rgba(10,16,38,.85)}
+.kpis{background:transparent;border-bottom:0;padding:14px 20px 4px}
+.kpi{background:rgba(15,22,48,.85);border-color:rgba(143,180,255,.2)}
+.topnav{display:flex;gap:6px;margin-inline-start:14px}
+.topnav button{font:inherit;font-size:14.5px;font-weight:600;padding:9px 16px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.topnav button.on{background:#16213d;color:var(--accent2);box-shadow:inset 0 0 0 1px var(--line2)}
+.topnav button span{font-family:var(--mono);font-size:11px;background:var(--bg);border-radius:6px;padding:1px 6px;margin-inline-start:6px;color:var(--muted)}
+main{grid-template-columns:520px 1fr}
+aside{grid-column:1;grid-row:1;padding:14px 20px 20px 6px}
+#plan{grid-column:2;grid-row:1;margin:14px 20px 20px 14px;border:1.5px solid rgba(143,180,255,.25);border-radius:22px;background:rgba(8,14,34,.75);box-shadow:0 30px 90px rgba(0,0,0,.45),inset 0 0 120px rgba(37,99,235,.12)}
+#plan::before{background-image:linear-gradient(rgba(143,180,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(143,180,255,.06) 1px,transparent 1px);background-size:25px 25px}
+.pane{display:flex;flex-direction:column;gap:10px}
+.feedh{font-size:16px;font-weight:700;color:var(--accent2);display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.feedh span{font-size:12.5px;color:#4ade80;font-weight:600}
+#feed{display:flex;flex-direction:column;gap:10px}
+.lc{position:relative;background:rgba(15,22,48,.88);border:1.5px solid rgba(143,180,255,.22);border-radius:16px;padding:9px 14px;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;align-items:center}
+.lc .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;grid-row:span 2;font-size:22px}
+.lc b{font-size:16.5px;font-weight:700}.lc span{font-size:13.5px;color:#c7cbe6;line-height:1.5}
+.lc.r{border-color:rgba(239,68,68,.65);background:linear-gradient(90deg,rgba(127,29,29,.35),rgba(15,22,48,.9))}.lc.r .ic{background:rgba(239,68,68,.18)}.lc.r b{color:#fca5a5}
+.lc.y .ic{background:rgba(245,197,24,.15)}.lc.y b{color:#fde68a}
+.lc.g .ic{background:rgba(34,197,94,.15)}.lc.g b{color:#86efac}
+.lc.c .ic{background:rgba(56,189,248,.15)}.lc.c b{color:#7dd3fc}
+.wk{background:rgba(15,22,48,.88);border:1.5px solid rgba(143,180,255,.22);border-radius:16px}
+.wl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wl span{display:flex;align-items:center;gap:7px;font-size:13.5px;padding:5px 12px;border-radius:999px;background:#0b1430;border:1px solid #28395a;cursor:pointer}
+.wl span.bad{border-color:#ef4444;color:#fecaca}.wl i{width:9px;height:9px;border-radius:50%}.wl b{font-family:var(--mono);font-size:12.5px}
+.card{background:rgba(15,22,48,.88);border-color:rgba(143,180,255,.22)}
+@media (max-width:1300px){main{grid-template-columns:420px 1fr}}
+@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:60vh auto}aside{grid-column:1;grid-row:2}#plan{grid-column:1;grid-row:1}}
+</style>
+<style>:root{color-scheme:dark}html,body{max-width:100%;overflow-x:hidden}@media (max-width:900px){header{gap:8px}.topnav{order:5;width:100%;overflow-x:auto;margin:0}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}#demoBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;background:rgba(245,197,24,.95);color:#1a1300;font:600 12.5px var(--font);padding:6px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}.apibox{display:none!important}</style>
+<header>
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 32 32" fill="#1a1300"><path d="M4 22a12 12 0 0 1 24 0v1H4z"/><rect x="2" y="23" width="28" height="3.2" rx="1.6"/><path d="M14.5 9h3v8h-3z" fill="#ffcf4a"/></svg></div>
+    <div><h1>سَبْق<span>SABQ</span></h1><div class="sub">مركز السلامة الذكي · مخطط الموقع الحي من أوتوكاد</div></div>
+  </div>
+  <nav class="topnav"><button id="nLive" class="on" type="button">المخطط الحي</button><button id="nEng" type="button">يوميات المهندسين<span id="engCount">0</span></button><button id="nCtl" type="button">التحكم والعمال</button></nav>
+  <span class="grow"></span>
+  <span class="clock" id="clock">--:--:--</span>
+  <span id="conn" class="chip">غير متصل</span>
+  <div class="apibox"><small>الخادم</small><input type="text" id="api" value="http://localhost:8000" aria-label="عنوان API"></div>
+  <label class="btn" for="dxf" title="جرّب مخطط DXF خاص بك">فتح مخطط أوتوكاد (DXF)</label>
+  <input type="file" id="dxf" accept=".dxf" hidden>
+</header>
+<section class="kpis">
+  <div class="kpi" id="k1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div><div><small>أعلى خطر الآن</small><b id="kTop">—</b></div></div>
+  <div class="kpi" id="k2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg></div><div><small>مناطق في خطر</small><b id="kDanger">0 <span class="u">من 0</span></b></div></div>
+  <div class="kpi" id="k3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div><div><small>عمال بخوذة متصلة</small><b id="kWorkers">0</b></div></div>
+  <div class="kpi" id="k4"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V3.5a2.5 2.5 0 0 0-5 0v11.3a4.5 4.5 0 1 0 5 0z"/></svg></div><div><small>حرارة المحطة</small><b id="kTemp">—</b></div></div>
+  <div class="kpi" id="k5"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></div><div><small>آخر حدث</small><b id="kEvent" style="font-size:15px">لا أحداث</b></div></div>
+</section>
+<main>
+  <section id="plan">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="ptitle"><b>المخطط الحي</b><span id="planName">مخطط تجريبي</span></div>
+    <div id="insights"></div>
+    <div class="legend"><span style="--c:var(--low)">منخفض</span><span style="--c:var(--med)">متوسط</span><span style="--c:var(--high)">عالي</span><span style="--c:var(--none)">بدون قراءة</span><span class="lg-h">خوذة عامل</span><span class="lg-e">مهندس</span><span class="lg-s">المحطة</span></div>
+    <div class="hint" id="hint" hidden>المناطق تُقرأ من طبقات المخطط: ZONE_A ← Z-A ، ZONE_B ← Z-B ، ZONE_C ← Z-C</div>
+  </section>
+  <aside>
+    <div id="paneLive" class="pane">
+      <div class="feedh">أحداث وتحليل لحظي <span>● مباشر</span></div>
+      <div id="feed"></div>
+      <div class="card wk"><div class="feedh" style="padding:0">العمال ولغة التنبيه <span id="wkn"></span></div><div id="wchips" class="wl"></div></div>
+    </div>
+    <div id="paneMon" hidden style="display:none;flex-direction:column;gap:14px">
+    <div class="card"><h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></i>المناطق<em>تتحدث كل 3 ثوانٍ</em></h2><div id="zones"></div></div>
+    <div class="card">
+      <h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></i>التحكم في المحطة والخوذة</h2>
+      <div class="ctl">
+        <label>المنطقة <select id="czone"></select></label>
+        <label>مستوى الخطر (المخطط + المحطة + الخوذة)
+          <div class="seg" id="seg"><button data-v="-1" class="on" type="button">تلقائي</button><button data-v="0" type="button">آمن</button><button data-v="1" type="button">تنبيه</button><button data-v="2" type="button">خطر</button></div>
+          <select id="clevel" hidden><option value="-1">تلقائي</option><option value="0">آمن</option><option value="1">تنبيه</option><option value="2">خطر</option></select></label>
+        <label>رسالة على شاشة المحطة <input id="cmsg" maxlength="16" placeholder="مثال: STOP WORK" dir="ltr"></label>
+        <label>ضوء التحذير (الريلاي)
+          <select id="crelay"><option value="auto">تلقائي</option><option value="on">تشغيل</option><option value="off">إيقاف</option></select></label>
+        <label class="row"><input type="checkbox" id="cdemo"> وضع العرض (Demo)</label>
+        <label>إضافة حرارة للعرض: <b id="coffv" style="color:var(--ink)">0</b>°
+          <input type="range" id="coff" min="-10" max="25" step="1" value="0"></label>
+        <button class="btn primary" id="csend">إرسال للمحطة والخوذة</button>
+        <button class="btn" id="cfall" type="button">🚨 سقوط تجريبي على خوذة المنطقة</button>
+        <div id="cstat" class="cstat"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></i>العمال ولغة التنبيه</h2>
+      <div id="workers"></div>
+      <div class="add">
+        <input id="wid" placeholder="رقم العامل W-07" dir="ltr">
+        <input id="wname" placeholder="الاسم">
+        <select id="wzone"></select>
+        <select id="wlang"></select>
+        <button class="btn" id="wadd" style="grid-column:1/-1">إضافة / تحديث عامل</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></i>العلامات الحيوية</h2>
+      <div class="ctl">
+        <label class="row"><input type="checkbox" id="vsim"> محاكاة حساسات الخوذة (تجريبي)</label>
+        <label>السيناريو
+          <select id="vscen"><option value="normal">طبيعي</option><option value="heat">إجهاد حراري</option><option value="swap">عامل ثاني لابس الخوذة</option><option value="confined">مكان مغلق (أكسجين منخفض)</option></select></label>
+        <div class="note2">الحساسات الحقيقية ترسل لنفس الخدمة <span dir="ltr">POST /vitals</span>. اضغط اسم العامل لفتح ملفه.</div>
+      </div>
+    </div>
+    <div class="card"><h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></i>آخر الأحداث</h2><div id="events"><div class="ev" style="color:var(--muted)">لا أحداث بعد</div></div></div>
+    </div>
+    <div id="paneEng" hidden style="display:none;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="day"><div><b id="dayTitle">يومية الموقع</b><br><small id="daySub">—</small></div><div style="text-align:left"><b id="dayPct" style="font-family:var(--mono);color:var(--accent2)">0%</b><br><small>من مهام اليوم</small></div></div>
+        <div class="prog"><i id="dayBar" style="width:0"></i></div>
+        <div class="floors" id="floors"></div>
+      </div>
+      <div class="card"><h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20M4 18v-2a8 8 0 0 1 16 0v2M12 8V4M9 9.5V6M15 9.5V6"/></svg></i>المهندسون في الموقع<em>اضغط على المهندس لتفاصيله</em></h2><div id="engs"></div>
+        <div class="fadd">
+          <input id="eid" placeholder="الرقم E-05" dir="ltr"><input id="ename" placeholder="الاسم">
+          <input id="edisc" placeholder="التخصص (مدني، كهرباء…)"><select id="ezone"></select>
+          <select id="efloor"><option>الأرضي</option><option>الدور الأول</option><option>الدور الثاني</option><option>الدور الثالث</option><option>السطح</option></select>
+          <input id="eact" placeholder="العمل الحالي">
+          <button class="btn" id="eadd" style="grid-column:1/-1" type="button">إضافة / تحديث مهندس</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+<div id="alarm" hidden><span class="big">🚨</span><span id="alarmText">سقوط عامل</span><button id="alarmOk" type="button">تم الاطلاع</button></div>
+<div id="toasts"></div>
+<div id="engm" hidden><div class="box" role="dialog" aria-label="ملف المهندس">
+  <div class="eh"><div class="av" id="mav"></div><div class="grow"><h3 id="mname"></h3><div class="note2" id="mmeta"></div></div><button class="btn" id="mclose" type="button">إغلاق</button></div>
+  <div class="chipz" id="mchips"></div>
+  <div class="cols">
+    <div class="sec"><h4>مهام اليوم</h4><div id="mtasks"></div>
+      <div class="inl"><input id="mtask" placeholder="مهمة جديدة"><input id="mdue" placeholder="الوقت" style="width:80px" dir="ltr"><button class="btn" id="mtadd" type="button">إضافة</button></div></div>
+    <div class="sec"><h4>اليومية (سجل العمل)</h4><div class="log" id="mlog"></div>
+      <div class="inl"><input id="mnote" placeholder="اكتب ملاحظة أو تقدّم في العمل"><select id="mkind"><option value="note">ملاحظة</option><option value="progress">تقدّم</option><option value="inspection">فحص</option><option value="issue">مشكلة</option></select><button class="btn" id="mladd" type="button">تسجيل</button></div></div>
+  </div>
+  <div class="sec"><h4>العمال في منطقته</h4><div class="chipz" id="mworkers"></div></div>
+</div></div>
+<div id="prof" hidden><div class="box" role="dialog" aria-label="ملف العامل">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="pname"></h3><button class="btn" id="pclose">إغلاق</button></div>
+  <div id="pmeta" class="note2"></div>
+  <div id="pswap"></div>
+  <div class="kv" id="pkv"></div>
+  <div><div class="note2" style="margin-bottom:6px">نبض القلب (آخر القراءات) · الخط المتقطع = المعدل الطبيعي لهذا العامل</div><svg id="hrchart" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+  <div><div class="note2" style="margin-bottom:6px">آخر الأحداث لهذا العامل</div><div id="pev"></div></div>
+  <button class="btn" id="preset">إعادة تعلّم المعدل الطبيعي (عامل جديد على هذه الخوذة)</button>
+</div></div>
+<script src="demo-api.js"></script>
+<script src="vendor/dxf-parser.js"></script>
+<script src="cad/site_plan.js"></script>
+<script>
+const LANGS = {1:"العربية",2:"اردو",3:"हिन्दी",5:"नेपाली",6:"English"};   // 4 = Bengali: no recorded audio yet
+const LEVEL = {0:["منخفض","--low"],1:["متوسط","--med"],2:["عالي","--high"]};
+const EVT = {vitals_alert:"تنبيه علامات حيوية",helmet_swap:"الخوذة لابسها شخص غير صاحبها",fall:"سقوط عامل",sos:"استغاثة من العامل (SOS)",fall_cancelled:"العامل بخير – أُلغي البلاغ",ack:"العامل استلم التنبيه",zone_entry:"دخول منطقة خطرة"};
+const $ = id => document.getElementById(id);
+const svg = $("svg"); const NS = "http://www.w3.org/2000/svg";
+let zoneShapes = {}, zoneIds = [], state = {zones:{},workers:[]};
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const api = () => $("api").value.replace(/\/$/, "");
+
+// ---------- DXF -> SVG ----------
+function zoneIdFromLayer(layer){ const m = /^ZONE[_\- ]?([A-Z0-9]+)$/i.exec(layer||""); return m ? "Z-" + m[1].toUpperCase() : null; }
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent||svg).appendChild(e); return e; }
+function drawDxf(text){
+  const Parser = window.DxfParser.default || window.DxfParser;
+  const dxf = new Parser().parseSync(text);
+  svg.innerHTML = ""; zoneShapes = {}; stationXY = null;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  const grow=(x,y)=>{minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)};
+  for (const e of dxf.entities){
+    if (e.vertices) e.vertices.forEach(v=>grow(v.x,v.y));
+    if (e.center && e.radius){ grow(e.center.x-e.radius,e.center.y-e.radius); grow(e.center.x+e.radius,e.center.y+e.radius); }
+    if (e.startPoint) grow(e.startPoint.x,e.startPoint.y);
+  }
+  const pad = (maxX-minX)*0.04, W = maxX-minX+2*pad, H = maxY-minY+2*pad;
+  svg.setAttribute("viewBox", `${minX-pad} ${-(maxY+pad)} ${W} ${H}`);
+  const sw = W/900;
+  const gZ = el("g",{}), gC = el("g",{}), gT = el("g",{}), gO = el("g",{id:"overlay"}), gL = el("g",{id:"labels"});
+  PLAN = {fs: Math.max(W, H)/58, sw};
+  const defs = el("defs",{}); defs.innerHTML = '<filter id="zglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="'+(W/500)+'"/></filter>';
+  for (const e of dxf.entities){
+    const z = zoneIdFromLayer(e.layer);
+    const L = (e.layer||"").toUpperCase();
+    const LC = {WALL:"#cfdcf5", COLUMN:"#e3ebfb", GRID:"#4a6596", DIM:"#7f9fd6", DOOR:"#9fb6e0", STAIR:"#b3c4e6",
+                FURN:"#5d76a6", CRANE:"#f5c518", SCAFFOLD:"#d9b23a", TITLE:"#8ea3cc", ROAD:"#647aa6", STATION:"#38bdf8",
+                SITE_BOUNDARY:"#8ea3cc", FACILITY:"#8aa0cc"};
+    if (L==="STATION" && e.type==="CIRCLE" && (!stationXY || e.radius > stationXY[2])) stationXY = [e.center.x, -e.center.y, e.radius];
+    const stroke = z ? "#cbd5e1" : (LC[L] || css("--cad"));
+    const wgt = z ? 3 : L==="WALL" ? 2.4 : L==="COLUMN" ? 1.8 : L==="GRID"||L==="FURN" ? .9 : 1.4;
+    const base = {fill:"none", stroke, "stroke-width": wgt*.75, "vector-effect":"non-scaling-stroke"};
+    let shape = null, parent = z ? gZ : gC;
+    if ((e.type==="LWPOLYLINE"||e.type==="POLYLINE") && e.vertices){
+      const pts = e.vertices.map(v=>`${v.x},${-v.y}`).join(" ");
+      shape = el(e.shape||z ? "polygon" : "polyline", {...base, points: pts}, parent);
+    } else if (e.type==="LINE" && e.vertices){
+      shape = el("line", {...base, x1:e.vertices[0].x, y1:-e.vertices[0].y, x2:e.vertices[1].x, y2:-e.vertices[1].y}, parent);
+    } else if (e.type==="CIRCLE"){
+      shape = el("circle", {...base, cx:e.center.x, cy:-e.center.y, r:e.radius}, parent);
+    } else if (e.type==="ARC"){
+      const a0=e.startAngle, a1=e.endAngle, r=e.radius, cx=e.center.x, cy=e.center.y;
+      const p0=[cx+r*Math.cos(a0), -(cy+r*Math.sin(a0))], p1=[cx+r*Math.cos(a1), -(cy+r*Math.sin(a1))];
+      let sweep=(a1-a0+2*Math.PI)%(2*Math.PI);
+      shape = el("path", {...base, d:`M${p0} A${r},${r} 0 ${sweep>Math.PI?1:0} 0 ${p1}`}, parent);
+    } else if ((e.type==="TEXT"||e.type==="MTEXT") && (e.startPoint||e.position)){
+      const p = e.startPoint||e.position, h = e.textHeight||e.height||1;
+      if (z) continue;                       // zone names are drawn by the live labels
+      const t = el("text", {x:p.x, y:-p.y, "font-size":h, fill:(LC[L] && L!=="GRID" ? LC[L] : L==="GRID" ? "#7f93bb" : css("--muted")), "font-family":"Segoe UI,Arial", direction:"ltr"}, gT);
+      t.textContent = (e.text||"").replace(/\\P/g," ").replace(/\{|\}/g,"");
+    }
+    if (z && shape && (shape.tagName==="polygon"||shape.tagName==="circle")){
+      (zoneShapes[z] = zoneShapes[z] || []).push(shape);
+    }
+  }
+  zoneIds = Object.keys(zoneShapes).sort();
+  for (const z of zoneIds) for (const sh of zoneShapes[z]){ const c = sh.cloneNode(); c.setAttribute("fill","none"); c.setAttribute("stroke-width", 7); c.setAttribute("vector-effect","non-scaling-stroke"); c.setAttribute("opacity",.7); c.setAttribute("filter","url(#zglow)"); c.classList.add("zg-"+z); gZ.insertBefore(c, gZ.firstChild); }
+  // live labels at each zone centre
+  for (const z of zoneIds){
+    const b = zoneShapes[z][0].getBBox();
+    const g = el("g", {id:"lab-"+z, transform:`translate(${b.x+b.width/2},${b.y+b.height/2})`}, gL);
+    const fs = Math.max(W, H)/58;
+    el("rect", {x:-fs*3.4, y:-fs*1.2, width:fs*6.8, height:fs*2.6, rx:fs*.4, fill:"rgba(8,14,34,.92)", stroke:"#334155", "stroke-width":2*sw, class:"lbox"}, g);
+    const t1 = el("text", {y:-fs*.05, "text-anchor":"middle", "font-size":fs, "font-weight":700, fill:"#fff", "font-family":"Segoe UI,Arial", direction:"ltr"}, g); t1.textContent = z;
+    const t2 = el("text", {y:fs*1, "text-anchor":"middle", "font-size":fs*.72, fill:"#cbd5e1", "font-family":"Segoe UI,Tahoma", class:"sub"}, g); t2.textContent = "—";
+    const t3 = el("text", {y:fs*2.35, "text-anchor":"middle", "font-size":fs*.62, fill:"#ffcf4a", "font-family":"Segoe UI,Tahoma", class:"engl"}, g); t3.textContent = "";
+    el("circle", {class:"pulse", r:1, cx:0, cy:0, style:"display:none"}, g);
+  }
+  fillZoneSelect(); paint();
+}
+
+// ---------- live overlay on the plan: station, helmets, engineers, links ----------
+let stationXY = null, PLAN = {fs:1, sw:1};
+function spot(z, i, salt){
+  const sh = (zoneShapes[z]||[])[0]; if (!sh) return null;
+  const b = sh.getBBox(), circ = sh.tagName==="circle";
+  const fx = (0.5 + (i+salt)*0.6180339) % 1, f0 = (0.27 + (i+salt)*0.3819660 + salt*.13) % 1;
+  const m = circ ? .26 : .12;
+  const fy = f0 < .5 ? m + f0*2*(.36-m) : .66 + (f0-.5)*2*(1-m-.66);      // keep clear of the zone label in the middle
+  return [b.x + b.width*(m + (1-2*m)*fx), b.y + b.height*fy];
+}
+function drawOverlay(){
+  const g = document.getElementById("overlay"); if (!g) return;
+  g.innerHTML = ""; const fs = PLAN.fs, sw = PLAN.sw;
+  const now = Date.now(), recentFall = {};
+  for (const e of lastEvents){ if ((e.type==="fall"||e.type==="sos") && e.worker_id) recentFall[e.worker_id] = recentFall[e.worker_id] || e; }
+  const per = {};
+  const W = (state.workers||[]).map(w=>{ const i = (per[w.zone_id] = (per[w.zone_id]||0)+1)-1; return {w, p: spot(w.zone_id, i, 0)}; }).filter(x=>x.p);
+  // links helmet -> station
+  if (stationXY) for (const {w,p} of W){
+    const f = recentFall[w.worker_id];
+    el("line",{x1:p[0],y1:p[1],x2:stationXY[0],y2:stationXY[1],stroke:f?"#ef4444":"#38bdf8","stroke-width":1.6,"stroke-dasharray":`${fs*.45} ${fs*.35}`,opacity:.65,"vector-effect":"non-scaling-stroke"},g);
+  }
+  // station with radio rings
+  if (stationXY){
+    const [x,y] = stationXY;
+    for (const k of [1,2,3]) el("circle",{cx:x,cy:y,r:fs*1.2*k,fill:"none",stroke:"#38bdf8","stroke-width":1.5,opacity:(.75-k*.2).toFixed(2),"vector-effect":"non-scaling-stroke",class:"ring r"+k},g);
+    el("circle",{cx:x,cy:y,r:fs*.7,fill:"#38bdf8",stroke:"#e0f2fe","stroke-width":2,"vector-effect":"non-scaling-stroke"},g);
+  }
+  // helmets
+  for (const {w,p} of W){
+    const s = (state.zones||{})[w.zone_id]||{}, lv = s.level, f = recentFall[w.worker_id];
+    const col = f ? "#ef4444" : lv===2 ? "#f87171" : lv===1 ? "#fbbf24" : lv===0 ? "#4ade80" : "#38bdf8";
+    const gg = el("g",{transform:`translate(${p[0]},${p[1]})`,style:"cursor:pointer"},g);
+    if (f) for (const k of [1,2,3]) el("circle",{r:fs*.75*k,fill:"none",stroke:"#ef4444","stroke-width":2.2,"vector-effect":"non-scaling-stroke",class:"fallring f"+k},gg);
+    el("circle",{r:fs*.55,fill:col,stroke:"#fff","stroke-width":2,"vector-effect":"non-scaling-stroke"},gg);
+    const t = el("text",{x:fs*.85,y:fs*.28,"font-size":fs*.72,"font-weight":700,fill:"#fff","font-family":"Segoe UI,Arial",direction:"ltr",stroke:"rgba(8,14,34,.85)","stroke-width":fs*.18,"paint-order":"stroke"},gg);
+    t.textContent = `${w.worker_id} · ${(LANG_CODE[w.lang]||"").toUpperCase()}`;
+    gg.onclick = ()=>openProfile(w.worker_id);
+    const tip = el("title",{},gg); tip.textContent = `${w.name||w.worker_id} · ${LANGS[w.lang]||""}`;
+  }
+  // engineers
+  const perE = {};
+  for (const e of (typeof engs!=="undefined" ? engs : [])){
+    const i = (perE[e.zone_id] = (perE[e.zone_id]||0)+1)-1, p = spot(e.zone_id, i, 3.3); if (!p) continue;
+    const gg = el("g",{transform:`translate(${p[0]},${p[1]})`,style:"cursor:pointer"},g);
+    el("rect",{x:-fs*.5,y:-fs*.5,width:fs,height:fs,fill:"#f5c518",stroke:"#1a1300","stroke-width":1.5,transform:"rotate(45)","vector-effect":"non-scaling-stroke"},gg);
+    const t = el("text",{x:-fs*.95,y:fs*.28,"text-anchor":"start",direction:"rtl","font-size":fs*.66,"font-weight":700,fill:"#fde68a","font-family":"Segoe UI,Tahoma",stroke:"rgba(8,14,34,.85)","stroke-width":fs*.16,"paint-order":"stroke"},gg);
+    const FL = {"الأرضي":"G","الدور الأول":"L1","الدور الثاني":"L2","الدور الثالث":"L3","السطح":"RF"};
+    t.textContent = `م. ${e.name.replace(/^م\.\s*/,"").split(" ")[0]} \u200E${FL[e.floor]||e.floor}\u200E`;
+    gg.onclick = ()=>{ engOpen = e.eng_id; $("engm").hidden = false; renderEngModal(); };
+  }
+  // insights panel
+  const rows = zoneIds.map(z=>{
+    const s = (state.zones||{})[z]||{}, lv = s.level;
+    const nW = (state.workers||[]).filter(w=>w.zone_id===z).length, nE = (typeof engs!=="undefined"?engs:[]).filter(e=>e.zone_id===z).length;
+    const why = lv===undefined ? "بانتظار المحطة" : [s.temperature!=null?`حرارة ${Math.round(s.temperature)}°`:"", s.wind_speed!=null?`رياح ${Math.round(s.wind_speed)}`:"", s.loud?"ضوضاء":"", s.near?"اقتراب":""].filter(Boolean).join(" · ");
+    const c = lv===undefined ? "var(--none)" : `var(${LEVEL[lv][1]})`;
+    return `<div class="ins" title="${why}"><i style="background:${c}"></i><b dir="ltr">${z}</b><span style="color:${c};font-weight:700">${lv===undefined?"—":LEVEL[lv][0]+" "+Math.round(s.risk_score)}</span><em>${s.temperature!=null?`\u200E${Math.round(s.temperature)}°\u200E`:""}</em><small>👷${nW} ◆${nE}</small></div>`;
+  }).join("");
+  const box = $("insights"); if (box) box.innerHTML = `<div class="insh">تحليل سَبْق اللحظي</div>${rows}`;
+  renderFeed();
+}
+
+const LANG_NATIVE = {1:"عربي",2:"اردو",3:"हिन्दी",4:"বাংলা",5:"नेपाली",6:"English"};
+function card(cls, ic, title, text){ return `<div class="lc ${cls}"><div class="ic">${ic}</div><b>${title}</b><span>${text}</span></div>`; }
+function renderFeed(){
+  const Z = state.zones||{}, out = [];
+  const st = zoneIds.map(z=>[z,Z[z]||{}]).find(([,s])=>s.temperature!=null);
+  if (st){ const s = st[1];
+    out.push(card("c","📡",`محطة سَبْق · <span dir="ltr">${st[0]}</span>`,
+      [`<span dir="ltr">${s.temperature.toFixed(1)}°C</span>`, s.humidity!=null?`رطوبة ${Math.round(s.humidity)}%`:"", s.wind_speed!=null?`رياح ${Math.round(s.wind_speed)} كم/س`:"", s.loud?"ضوضاء عالية":"", s.near?"اقتراب من الخطر":"", s.motion?"حركة":""].filter(Boolean).join(" · "))); }
+  const recent = lastEvents.slice(0,6);
+  for (const e of recent.filter(e=>e.type==="fall"||e.type==="sos").slice(0,1))
+    out.push(card("r","🚨",`${e.type==="sos"?"استغاثة":"سقوط"} العامل <span dir="ltr">${e.worker_id}</span>`,`في <span dir="ltr">${e.zone_id}</span> · ${e.time} · الخوذة أرسلت التنبيه والمشرف عرف المكان`));
+  for (const z of zoneIds){ const s = Z[z]||{}, lv = s.level; if (lv===undefined) continue;
+    const nW = (state.workers||[]).filter(w=>w.zone_id===z).length, nE = (typeof engs!=="undefined"?engs:[]).filter(e=>e.zone_id===z).length;
+    const why = lv===2 ? "تنبيه خطر وصل لكل عمال المنطقة" : lv===1 ? "تنبيه وقائي للعمال" : "العمل طبيعي";
+    out.push(card(["g","y","r"][lv], ["✅","⚠️","🔥"][lv], `<span dir="ltr">${z}</span> · ${LEVEL[lv][0]} ${Math.round(s.risk_score)}`,
+      `${why} · 👷 ${nW} عمال · ◆ ${nE} مهندس${s.source==="website"?" · مستوى يدوي":""}`)); }
+  const ack = recent.find(e=>e.type==="ack"||e.type==="fall_cancelled");
+  if (ack){ const w=(state.workers||[]).find(x=>x.worker_id===ack.worker_id);
+    out.push(card("g","🗣️",`<span dir="ltr">${ack.worker_id}</span> ${ack.type==="ack"?"استلم التنبيه":"ألغى تنبيه السقوط"}`,`${w?`تنبيه صوتي بلغة <b>${LANG_NATIVE[w.lang]||""}</b> · `:""}${ack.time}`)); }
+  const E = typeof engs!=="undefined" ? engs : [];
+  if (E.length){ const all=E.flatMap(e=>e.tasks), d=all.filter(t=>t.done).length;
+    const busy = E.find(e=>zoneLv(e.zone_id)===2) || E[0];
+    out.push(card("y","👷",`${busy.name} · ${busy.floor}`,`${busy.activity||""} · مهام الموقع ${d} من ${all.length}`)); }
+  $("feed").innerHTML = out.join("") || '<div class="note2">بانتظار أول قراءة من المحطة…</div>';
+  const fallW = new Set(recent.filter(e=>e.type==="fall"||e.type==="sos").map(e=>e.worker_id));
+  $("wchips").innerHTML = (state.workers||[]).map(w=>{ const lv=(Z[w.zone_id]||{}).level, c = fallW.has(w.worker_id)?"#ef4444":lv===2?"#f87171":lv===1?"#fbbf24":lv===0?"#4ade80":"#38bdf8";
+    return `<span class="${fallW.has(w.worker_id)?"bad":""}" data-p="${w.worker_id}"><i style="background:${c}"></i><b dir="ltr">${w.worker_id}</b>${LANG_NATIVE[w.lang]||""}</span>`; }).join("");
+  document.querySelectorAll("#wchips span").forEach(x=>x.onclick=()=>openProfile(x.dataset.p));
+  $("wkn").textContent = `${(state.workers||[]).length} متصل`;
+}
+const LANG_CODE = {1:"ar",2:"ur",3:"hi",4:"bn",5:"ne",6:"en"};
+
+// ---------- live state ----------
+function paint(){
+  for (const z of zoneIds){
+    const s = state.zones[z], lv = s && s.level !== undefined ? s.level : null;
+    const color = lv === null ? css("--none") : css(LEVEL[lv][1]);
+    zoneShapes[z].forEach(sh => { sh.setAttribute("fill", color); sh.setAttribute("fill-opacity", lv===2 ? .30 : .18); sh.setAttribute("stroke", color); });
+    document.querySelectorAll(".zg-"+z).forEach(g=>g.setAttribute("stroke", color));
+    const lb = document.querySelector(`#lab-${z} .lbox`); if (lb) lb.setAttribute("stroke", color);
+    const lab = document.querySelector(`#lab-${z} .sub`);
+    if (lab) lab.textContent = s && s.level!==undefined ? `${LEVEL[lv][0]} · ${Math.round(s.risk_score)}${s.temperature!=null ? ` · \u200E${Math.round(s.temperature)}°C\u200E` : ""}` : "بدون قراءة";
+  }
+  $("zones").innerHTML = zoneIds.map(z=>{
+    const s = state.zones[z]||{}, lv = s.level;
+    const c = lv===undefined ? "var(--none)" : `var(${LEVEL[lv][1]})`;
+    const meta = lv===undefined ? (s.work_type ? `مُسجّلة (${s.work_type}) – بانتظار المحطة` : "غير مُسجّلة") :
+      `${LEVEL[lv][0]} ${Math.round(s.risk_score)}${s.source==="website" ? " · يدوي من الموقع" : ""}${s.temperature!=null ? ` · \u200E${Math.round(s.temperature)}°C\u200E` : ""}${s.wind_speed!=null ? ` · رياح ${Math.round(s.wind_speed)} كم/س` : ""}${s.low_light?" · إضاءة ضعيفة":""}${s.loud?" · ضوضاء":""}${s.near?" · اقتراب":""}${s.motion?" · حركة":""}${s.demo?" · عرض":""} · ${s.time||""}`;
+    const sc = lv===undefined ? "—" : Math.round(s.risk_score);
+    return `<div class="zone l${lv===undefined?"x":lv}"><span class="dot" style="background:${c}"></span><b dir="ltr">${z}</b><span class="meta">${meta}</span><span class="score" style="color:${c}">${sc}</span><span class="bar"><i style="width:${lv===undefined?0:Math.min(100,Math.max(4,s.risk_score))}%;background:${c}"></i></span></div>`;
+  }).join("") || '<div style="color:var(--muted)">لا توجد طبقات ZONE_ في المخطط</div>';
+  const VT = state.vitals||{};
+  $("workers").innerHTML = state.workers.map(w=>{
+    const v = VT[w.worker_id]||{}, L = v.latest, fl = v.flags||[];
+    const bad = k => fl.some(f=>f.includes(k)) ? "bad" : "";
+    const vit = L ? `<div class="vit"><span class="${bad("نبض")||bad("إجهاد")}">❤ ${Math.round(L.hr)} bpm</span><span class="${bad("الدم")}">SpO₂ ${Math.round(L.spo2)}%</span><span class="${bad("الجسم")}">${L.body_temp.toFixed(1)}°C</span><span class="${bad("تعرّق")}">💧 ${Math.round(L.sweat)}</span>${L.o2_air!=null?`<span class="${bad("الهواء")}">O₂ air ${L.o2_air.toFixed(1)}%</span>`:""}<span class="src">${L.source==="sim"?"تجريبي":"حساس"}</span></div>` : "";
+    const sw = v.swap ? `<div class="swap">⚠ القراءات ما تطابق ملف ${w.name||w.worker_id}، يمكن عامل ثاني لابس الخوذة</div>` : "";
+    return `<div class="w"><div class="av">${(w.name||w.worker_id).trim().charAt(0).toUpperCase()}</div><div><div class="name" data-p="${w.worker_id}">${w.name||w.worker_id}</div><div class="zid" dir="ltr">${w.worker_id} · ${w.zone_id}</div></div>
+    <select data-w="${w.worker_id}" aria-label="لغة ${w.worker_id}">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${+k===w.lang?"selected":""}>${v}</option>`).join("")}</select>${vit}${sw}</div>`}).join("")
+    || '<div style="color:var(--muted)">أضف عامل وحدّد لغة تنبيهه، والخوذة تتبعها مباشرة.</div>';
+  document.querySelectorAll("#workers .name").forEach(n=>n.onclick=()=>openProfile(n.dataset.p));
+  if (openId) renderProfile();
+  drawOverlay();
+  document.querySelectorAll("#workers select").forEach(s=>s.onchange=()=>{
+    const w = state.workers.find(x=>x.worker_id===s.dataset.w); saveWorker({...w, lang:+s.value});
+  });
+}
+async function saveWorker(w){
+  try{ await fetch(api()+"/worker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(w)}); poll(); }catch(e){}
+}
+function fillZoneSelect(){ const o = zoneIds.map(z=>`<option>${z}</option>`).join(""); $("wzone").innerHTML = o; $("czone").innerHTML = o; }
+$("coff").oninput = ()=> $("coffv").textContent = $("coff").value;
+$("csend").onclick = async ()=>{
+  const body = {zone_id:$("czone").value, demo:$("cdemo").checked, offset:+$("coff").value, relay:$("crelay").value, message:$("cmsg").value.trim(), level:+$("clevel").value};
+  if (typeof demo!=="undefined" && demo && !everOk){ $("cstat").textContent = "وضع العرض التجريبي: شغّل الخادم ليصل الأمر للمحطة"; return; }
+  try{ const r = await fetch(api()+"/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+       const j = await r.json(); $("cstat").textContent = `أُرسل الأمر #${j.seq} — المحطة تطبّقه خلال ثانيتين`; }
+  catch(e){ $("cstat").textContent = "تعذّر الإرسال — تأكد أن الخادم يعمل"; }
+};
+$("wlang").innerHTML = Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("wadd").onclick = ()=>{ const id=$("wid").value.trim(); if(!id) return; saveWorker({worker_id:id,name:$("wname").value.trim(),zone_id:$("wzone").value,lang:+$("wlang").value}); };
+
+
+// ---------- worker profile + vitals ----------
+let openId = null, profData = null, lastEvents = [];
+async function openProfile(id){ openId = id; $("prof").hidden = false; await renderProfile(true); }
+async function renderProfile(fetchIt){
+  const w = state.workers.find(x=>x.worker_id===openId); if(!w) return;
+  try{ profData = await (await fetch(api()+"/vitals/"+encodeURIComponent(openId))).json(); }catch(e){ return; }
+  const h = profData.history||[], L = h[h.length-1], b = profData.baseline, z = (state.zones||{})[w.zone_id]||{};
+  $("pname").textContent = `ملف العامل: ${w.name||w.worker_id}`;
+  $("pmeta").innerHTML = `<span dir="ltr">${w.worker_id}</span> · المنطقة <span dir="ltr">${w.zone_id}</span>${z.level!==undefined?` (${LEVEL[z.level][0]})`:""} · لغة التنبيه: ${LANGS[w.lang]||w.lang} · ${L?(L.source==="sim"?"بيانات تجريبية":"من حساس الخوذة"):"لا توجد قراءات بعد، شغّل المحاكاة أو وصّل الحساس"}`;
+  $("pswap").innerHTML = profData.swap ? `<div class="swap">⚠ القراءات الحالية بعيدة عن المعدل الطبيعي لـ${w.name||w.worker_id} وهو مرتاح: يمكن الخوذة مع شخص ثاني. تأكد قبل الاعتماد على التنبيهات.</div>` : "";
+  const cell=(t,val,base,u)=>`<div><small>${t}</small><b>${val??"—"}${val!=null?u:""}</b><small>الطبيعي: ${base??"يتعلّم…"}${base!=null?u:""}</small></div>`;
+  $("pkv").innerHTML = cell("النبض",L&&Math.round(L.hr),b&&Math.round(b.hr)," bpm")+cell("أكسجين الدم",L&&Math.round(L.spo2),b&&Math.round(b.spo2),"%")+cell("حرارة الجسم",L&&L.body_temp.toFixed(1),b&&b.body_temp," °C")+
+    `<div><small>التعرّق</small><b>${L?Math.round(L.sweat):"—"}</b><small>من 100</small></div><div><small>أكسجين الهواء</small><b>${L&&L.o2_air!=null?L.o2_air.toFixed(1)+"%":"—"}</b><small>الآمن ≥ 19.5%</small></div>`+
+    `<div><small>الحالة</small><b style="font-size:15px;direction:rtl">${(profData.flags||[]).join("، ")||"طبيعي"}</b><small>${h.length} قراءة</small></div>`;
+  const svgc=$("hrchart"), xs=h.map(r=>r.hr).filter(x=>x!=null);
+  if (xs.length>1){
+    const lo=Math.min(50,...xs), hi=Math.max(140,...xs), Y=v=>140-(v-lo)/(hi-lo)*130, X=i=>i/(xs.length-1)*600;
+    const pts=xs.map((v,i)=>`${X(i)},${Y(v)}`).join(" ");
+    svgc.innerHTML=`<line x1="0" x2="600" y1="${Y(120)}" y2="${Y(120)}" stroke="#ef4444" stroke-opacity=".5"/>`+
+      (b&&b.hr?`<line x1="0" x2="600" y1="${Y(b.hr)}" y2="${Y(b.hr)}" stroke="#94a3b8" stroke-dasharray="6 6"/>`:"")+
+      `<polygon points="0,150 ${pts} 600,150" fill="#f0b429" fill-opacity=".12"/><polyline points="${pts}" fill="none" stroke="#f0b429" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  } else svgc.innerHTML = `<text x="300" y="80" fill="#8fa0bd" text-anchor="middle" font-size="16">لا توجد قراءات كافية</text>`;
+  const pe = lastEvents.filter(e=>e.worker_id===openId);
+  $("pev").innerHTML = pe.length ? pe.map(e=>`<div class="ev ${e.type}">${e.time} · ${EVT[e.type]||e.type}${e.detail?": "+e.detail:""}</div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث</div>';
+}
+$("pclose").onclick = ()=>{ $("prof").hidden = true; openId = null; };
+$("prof").onclick = e=>{ if(e.target.id==="prof") $("pclose").onclick(); };
+$("preset").onclick = async ()=>{ if(!openId) return; try{ await fetch(api()+`/vitals/${encodeURIComponent(openId)}/reset`,{method:"POST"}); renderProfile(); }catch(e){} };
+
+// simulated helmet sensors -> same POST /vitals a real sensor will use
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ownHr={};
+function simReading(w, scen, n){
+  const base = ownHr[w.worker_id] ??= rnd(68,84);
+  if (n < 10) scen = "normal";                       // first readings teach the worker's baseline
+  const r = {worker_id:w.worker_id, source:"sim", hr:base+rnd(-3,3), spo2:rnd(97,99), body_temp:rnd(36.4,36.9), sweat:rnd(20,35)};
+  if (scen==="heat") Object.assign(r,{hr:rnd(122,138), spo2:rnd(94,96), body_temp:rnd(38.1,38.7), sweat:rnd(82,95)});
+  if (scen==="swap") Object.assign(r,{hr:base+rnd(30,38), body_temp:rnd(37.4,37.7)});
+  if (scen==="confined") Object.assign(r,{o2_air:rnd(17.6,18.9), spo2:rnd(89,91.5), hr:base+rnd(10,18)});
+  return r;
+}
+const simCount={};
+setInterval(async ()=>{
+  if (!$("vsim").checked) return;
+  for (const w of state.workers){
+    simCount[w.worker_id]=(simCount[w.worker_id]||0)+1;
+    try{ await fetch(api()+"/vitals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(simReading(w,$("vscen").value,simCount[w.worker_id]))}); }catch(e){}
+  }
+}, 2000);
+
+let lastEv = null;
+async function poll(){
+  try{
+    const r = await fetch(api()+"/status-all"); if(!r.ok) throw 0;
+    state = await r.json(); $("conn").textContent="متصل"; $("conn").className="chip on";
+    const ev = await (await fetch(api()+"/events?limit=6")).json();
+    try{ lastEvents = await (await fetch(api()+"/events?limit=40")).json(); }catch(e){}
+    $("events").innerHTML = ev.length ? ev.map(e=>`<div class="ev ${e.type}"><span class="t">${e.time}</span>${EVT[e.type]||e.type}${e.detail?": "+e.detail:""} · <span dir="ltr">${e.worker_id} ${e.zone_id}</span></div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث بعد</div>';
+    const top = ev[0], key = top ? top.time+top.type : "";
+    document.querySelectorAll(".pulse").forEach(p=>p.style.display="none");
+    if (top && (top.type==="fall"||top.type==="sos"||top.type==="zone_entry")){
+      const p = document.querySelector(`#lab-${top.zone_id} .pulse`); if (p) p.style.display="";
+    }
+    if (lastEv !== null && key && key !== lastEv) newEvent(top);
+    lastEv = key;
+  }catch(e){ $("conn").textContent="غير متصل"; $("conn").className="chip"; }
+  paint(); kpis();
+}
+function kpis(){
+  const Z = Object.entries(state.zones||{}).filter(([,s])=>s.level!==undefined);
+  const top = Z.sort((a,b)=>(b[1].risk_score||0)-(a[1].risk_score||0))[0];
+  const k1=$("k1"); k1.className="kpi";
+  if (top){ const lv=top[1].level; $("kTop").innerHTML = `<span dir="ltr">${top[0]}</span> · ${LEVEL[lv][0]} <span class="u">${Math.round(top[1].risk_score)}</span>`; k1.classList.add(lv===2?"danger":lv===1?"warn":"ok"); }
+  else $("kTop").textContent = "لا قراءات";
+  const nd = Z.filter(([,s])=>s.level===2).length;
+  $("kDanger").innerHTML = `${nd} <span class="u">من ${zoneIds.length}</span>`; $("k2").className = "kpi"+(nd?" danger":" ok");
+  $("kWorkers").textContent = (state.workers||[]).length;
+  const t = Z.map(([,s])=>s.temperature).find(x=>x!=null);
+  $("kTemp").innerHTML = t!=null ? `<span dir="ltr">${t.toFixed(1)}°C</span>` : "—";
+  const e = lastEvents[0]; $("kEvent").textContent = e ? `${EVT[e.type]||e.type} · ${e.time}` : "لا أحداث";
+  $("k5").className = "kpi"+(e&&e.type==="fall"?" danger":"");
+}
+function toast(e){
+  const d=document.createElement("div"); d.className="toast "+e.type;
+  d.innerHTML=`<b>${EVT[e.type]||e.type}</b><br><span style="color:var(--muted)" dir="ltr">${e.worker_id||""} · ${e.zone_id||""} · ${e.time||""}</span>`;
+  $("toasts").prepend(d); setTimeout(()=>d.remove(), 7000);
+}
+function newEvent(e){
+  toast(e);
+  if (e.type==="fall"||e.type==="sos"){ $("alarmText").innerHTML = `${e.type==="sos"?"استغاثة":"سقوط"} عامل <span dir="ltr">${e.worker_id}</span> في المنطقة <span dir="ltr">${e.zone_id}</span> · ${e.time}`; $("alarm").hidden = false; }
+  if (e.type==="fall_cancelled") $("alarm").hidden = true;
+}
+$("cfall").onclick = async ()=>{ try{ await fetch(api()+"/demo-fall/"+encodeURIComponent($("czone").value),{method:"POST"}); $("cstat").textContent = "أُرسل السقوط التجريبي — الخوذة تنفّذه خلال 5 ثوانٍ، والعامل عنده 10 ثوانٍ يلمس للإلغاء"; }catch(e){ $("cstat").textContent = "تعذّر الإرسال — تأكد أن الخادم يعمل"; } };
+$("alarmOk").onclick = ()=> $("alarm").hidden = true;
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#seg button").forEach(x=>x.classList.toggle("on", x===b)); $("clevel").value = b.dataset.v;
+});
+
+// ---------- engineers' daily log ----------
+let engs = [], engOpen = null;
+const FLOORS = ["الأرضي","الدور الأول","الدور الثاني","الدور الثالث"];
+const initials = n => (n||"").replace(/^م\.\s*/,"").trim().charAt(0);
+function showTab(t){
+  const P = {live:"paneLive", eng:"paneEng", ctl:"paneMon"}, N = {live:"nLive", eng:"nEng", ctl:"nCtl"};
+  for (const k in P){ const on = k===t; $(P[k]).hidden = !on; $(P[k]).style.display = on ? "flex" : "none"; $(N[k]).classList.toggle("on", on); }
+  try{ localStorage.setItem("sabqTab", t); }catch(e){}
+}
+$("nLive").onclick = ()=>showTab("live"); $("nEng").onclick = ()=>showTab("eng"); $("nCtl").onclick = ()=>showTab("ctl");
+async function pollEng(){
+  try{ engs = await (await fetch(api()+"/engineers")).json(); }catch(e){ return; }
+  renderEng(); if (engOpen) renderEngModal();
+}
+function zoneLv(z){ const s=(state.zones||{})[z]; return s&&s.level!==undefined ? s.level : null; }
+function renderEng(){
+  $("engCount").textContent = engs.length;
+  const all = engs.flatMap(e=>e.tasks), done = all.filter(t=>t.done).length, pct = all.length ? Math.round(done/all.length*100) : 0;
+  $("dayTitle").textContent = "يومية الموقع · " + new Date().toLocaleDateString("ar-SA-u-ca-gregory",{weekday:"long",day:"numeric",month:"long"});
+  $("daySub").textContent = `${engs.filter(e=>e.on_site).length} مهندس في الموقع · ${done} من ${all.length} مهمة منجزة · ${engs.reduce((a,e)=>a+e.log.filter(l=>l.kind==="issue").length,0)} ملاحظة مشكلة`;
+  $("dayPct").textContent = pct+"%"; $("dayBar").style.width = pct+"%";
+  $("floors").innerHTML = FLOORS.map(f=>{ const n=engs.filter(e=>e.floor===f).length; return `<div class="${n?"has":""}"><b>${n}</b>${f}</div>`; }).join("");
+  $("engs").innerHTML = engs.map(e=>{
+    const dn=e.tasks.filter(t=>t.done).length, p=e.tasks.length?Math.round(dn/e.tasks.length*100):0, lv=zoneLv(e.zone_id);
+    const rk = lv===null ? "" : `<span class="rk" style="color:var(${LEVEL[lv][1]})">● ${LEVEL[lv][0]}</span>`;
+    const last = e.log[e.log.length-1];
+    return `<div class="eng ${lv===2?"risk2":""}" data-e="${e.eng_id}"><div class="av">${initials(e.name)}</div><div class="nm">${e.name}</div><span class="loc"><span dir="ltr">${e.zone_id}</span> · ${e.floor}</span>
+      <div class="ds">${e.discipline}</div><span style="font-size:12px">${rk}</span>
+      <div class="act">${e.activity||"—"}</div><div class="prog"><i style="width:${p}%"></i></div>
+      <div class="ft"><span>${dn}/${e.tasks.length} مهام</span><span>${last?`آخر تسجيل ${last.time}`:"لا تسجيلات"}</span></div></div>`;
+  }).join("") || '<div class="note2">لا يوجد مهندسون بعد</div>';
+  document.querySelectorAll("#engs .eng").forEach(c=>c.onclick=()=>{ engOpen=c.dataset.e; $("engm").hidden=false; renderEngModal(); });
+  // map labels: engineers per zone
+  for (const z of zoneIds){ const t=document.querySelector(`#lab-${z} .engl`); if(!t) continue; const n=engs.filter(e=>e.zone_id===z);
+    t.textContent = n.length ? `${n.length} مهندس · ${[...new Set(n.map(e=>e.floor))].join("، ")}` : ""; }
+  $("ezone").innerHTML = zoneIds.map(z=>`<option>${z}</option>`).join("");
+  drawOverlay();
+}
+function renderEngModal(){
+  const e = engs.find(x=>x.eng_id===engOpen); if(!e) return;
+  const lv = zoneLv(e.zone_id), z=(state.zones||{})[e.zone_id]||{};
+  $("mav").textContent = initials(e.name); $("mname").textContent = e.name;
+  $("mmeta").innerHTML = `<span dir="ltr">${e.eng_id}</span> · ${e.discipline}${e.phone?` · <span dir="ltr">${e.phone}</span>`:""}`;
+  $("mchips").innerHTML = `<span>📍 المنطقة <b dir="ltr">${e.zone_id}</b></span><span>🏢 ${e.floor}</span><span>🔧 ${e.activity||"—"}</span>`+
+    (lv!==null?`<span style="border-color:var(${LEVEL[lv][1]});color:var(${LEVEL[lv][1]})">خطر المنطقة: ${LEVEL[lv][0]} ${Math.round(z.risk_score)}</span>`:"")+
+    (z.temperature!=null?`<span dir="ltr">🌡 ${z.temperature.toFixed(1)}°C</span>`:"");
+  $("mtasks").innerHTML = e.tasks.map((t,i)=>`<label class="task ${t.done?"done":""}"><input type="checkbox" data-i="${i}" ${t.done?"checked":""}><span>${t.text}</span><small>${t.due||""}</small></label>`).join("") || '<div class="note2">لا مهام</div>';
+  document.querySelectorAll("#mtasks input").forEach(c=>c.onchange=async()=>{ try{ await fetch(api()+`/engineer/${encodeURIComponent(e.eng_id)}/task/${c.dataset.i}/toggle`,{method:"POST"}); }catch(x){} pollEng(); });
+  $("mlog").innerHTML = e.log.slice().reverse().map(l=>`<div class="${l.kind}"><span class="t">${l.time}</span>${l.text}</div>`).join("") || '<div class="note2" style="padding:0">لا تسجيلات اليوم</div>';
+  const ws = (state.workers||[]).filter(w=>w.zone_id===e.zone_id);
+  $("mworkers").innerHTML = ws.map(w=>`<span>👷 ${w.name||w.worker_id} <span dir="ltr" style="color:var(--dim)">${w.worker_id}</span> · ${LANGS[w.lang]||""}</span>`).join("") || '<span style="color:var(--dim)">لا يوجد عمال مسجلين في هذه المنطقة</span>';
+}
+$("mclose").onclick = ()=>{ $("engm").hidden=true; engOpen=null; };
+$("engm").onclick = ev=>{ if(ev.target.id==="engm") $("mclose").onclick(); };
+const postJ = (u,b)=>fetch(api()+u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+$("mladd").onclick = async ()=>{ const t=$("mnote").value.trim(); if(!t||!engOpen) return; try{ await postJ(`/engineer/${encodeURIComponent(engOpen)}/log`,{text:t,kind:$("mkind").value}); $("mnote").value=""; }catch(x){} pollEng(); };
+$("mtadd").onclick = async ()=>{ const t=$("mtask").value.trim(); if(!t||!engOpen) return; try{ await postJ(`/engineer/${encodeURIComponent(engOpen)}/task`,{text:t,due:$("mdue").value.trim()}); $("mtask").value=""; $("mdue").value=""; }catch(x){} pollEng(); };
+$("eadd").onclick = async ()=>{ const id=$("eid").value.trim(), nm=$("ename").value.trim(); if(!id||!nm) return;
+  try{ await postJ("/engineer",{eng_id:id,name:nm,discipline:$("edisc").value.trim()||"مدني",zone_id:$("ezone").value,floor:$("efloor").value,activity:$("eact").value.trim(),tasks:[]}); }catch(x){} pollEng(); };
+pollEng(); setInterval(pollEng, 4000);
+try{ showTab(localStorage.getItem("sabqTab")||"live"); }catch(e){ showTab("live"); }
+setInterval(()=>{ $("clock").textContent = new Date().toLocaleTimeString("en-GB"); }, 1000);
+$("dxf").onchange = e => { const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ drawDxf(rd.result); $("planName").textContent = f.name; }catch(err){ $("hint").textContent="تعذّر قراءة الملف. احفظه من أوتوكاد بصيغة DXF (ASCII)."; } }; rd.readAsText(f); };
+try{ const saved = localStorage.getItem("sabq-api"); if (saved) $("api").value = saved; }catch(e){}
+$("api").onchange = ()=>{ try{ localStorage.setItem("sabq-api",$("api").value) }catch(e){}; poll(); };
+drawDxf(window.SAMPLE_DXF);
+poll(); setInterval(poll, 3000);
+</script>
+<div id="demoBar">نسخة عرض أونلاين · بيانات محاكاة لتوضيح الفكرة · النظام الحقيقي يعمل مع المحطة والخوذة</div>
+<script>try{const v=document.getElementById("vsim");v.checked=true;v.dispatchEvent(new Event("change"))}catch(e){}</script>
