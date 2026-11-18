@@ -129,6 +129,8 @@ void connectWiFi() {
   WiFi.setTxPower(WIFI_POWER_8_5dBm);   // lower Wi-Fi peak current (power bank)
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(250);
+  if (WiFi.status() == WL_CONNECTED) Serial.printf("WiFi OK  helmet IP %s  -> server %s\n", WiFi.localIP().toString().c_str(), API_BASE);
+  else Serial.println("WiFi NOT connected -> check WIFI_SSID / WIFI_PASSWORD (2.4 GHz only)");
 }
 
 void poll() {
@@ -153,7 +155,7 @@ void poll() {
     }
   } else {
     online = false;
-    Serial.printf("GET /status -> %d (is the station sending readings?)\n", code);
+    Serial.printf("GET /status -> %d  (-1 = laptop not reachable: server running? IP in API_BASE right? firewall?)\n", code);
   }
   http.end();
 }
@@ -224,6 +226,7 @@ void setup() {
   pinMode(PIN_TOUCH, INPUT_PULLDOWN);
   Wire.begin(21, 22);
   hasMpu = mpuBegin();
+  if (!hasMpu) { Wire.end(); Wire.begin(22, 21); hasMpu = mpuBegin(); if (hasMpu) Serial.println("Accel found with SDA/SCL swapped (works, or swap the 2 wires)"); }
   dfSerial.begin(9600, SERIAL_8N1, DF_RX, DF_TX);
   delay(1000);                                   // DFPlayer needs time after power-up
   hasDf = df.begin(dfSerial);
