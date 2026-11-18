@@ -20,6 +20,8 @@
 // =====================================================================
 
 #include <WiFi.h>
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <Wire.h>
@@ -105,6 +107,7 @@ void connectWiFi() {
 #if USE_WIFI
   if (WiFi.status() == WL_CONNECTED) { wifiOk = true; return; }
   WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);   // lower Wi-Fi peak current: stops brownout resets on a power bank
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(250);
   wifiOk = WiFi.status() == WL_CONNECTED;
@@ -224,6 +227,7 @@ void drawLcd() {
 
 // ------------------------------------------------------------- setup
 void setup() {
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);   // Wi-Fi start-up dips the 3.3 V with LCD + relay on the board; keep running
   Serial.begin(115200); delay(500);
   pinMode(LED_GREEN, OUTPUT); pinMode(LED_YELLOW, OUTPUT); pinMode(LED_RED, OUTPUT);
   pinMode(PIN_RELAY, OUTPUT);

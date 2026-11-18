@@ -10,6 +10,8 @@
 // Demo without WiFi: type in Serial Monitor (115200):  0 / 1 / 2 = level,  f = fall,  k = touch,  t = test all
 
 #include <WiFi.h>
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
 #include <HTTPClient.h>
 #include <Wire.h>
 #include <ArduinoJson.h>
@@ -109,6 +111,7 @@ bool checkFall() {
 // ---------------------------------------------------------------- network
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);   // lower Wi-Fi peak current (power bank)
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(250);
 }
@@ -200,6 +203,7 @@ void selfTest() {
 }
 
 void setup() {
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);   // DFPlayer + Wi-Fi start-up can dip the supply; keep running
   Serial.begin(115200); delay(800);
   pinMode(PIN_R, OUTPUT); pinMode(PIN_G, OUTPUT); pinMode(PIN_B, OUTPUT); pinMode(PIN_MOTOR, OUTPUT);
   pinMode(PIN_TOUCH, INPUT_PULLDOWN);
