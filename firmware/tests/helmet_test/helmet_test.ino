@@ -19,7 +19,8 @@
 #define PIN_TOUCH 33
 #define DF_RX     16
 #define DF_TX     17
-#define MPU_ADDR  0x68
+uint8_t MPU_ADDR = 0x68;   // auto: 0x68/0x69 = MPU6050, 0x18/0x19 = LIS3DH-type accelerometer
+bool isLis = false;
 
 HardwareSerial dfSerial(2);
 DFRobotDFPlayerMini df;
@@ -32,8 +33,15 @@ void rgb(bool r, bool g, bool b) { digitalWrite(PIN_R, r); digitalWrite(PIN_G, g
 bool ping(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmission() == 0; }
 
 float accelG() {
+  if (isLis) {   // LIS3DH: OUT_X_L 0x28 with auto-increment, little endian, high-res +-8 g = 4 mg/digit
+    Wire.beginTransmission(MPU_ADDR); Wire.write(0xA8); Wire.endTransmission(false);
+    Wire.requestFrom(MPU_ADDR, (uint8_t)6);
+    if (Wire.available() < 6) return -1;
+    int16_t v[3]; for (int i = 0; i < 3; i++) { uint8_t lo = Wire.read(), hi = Wire.read(); v[i] = (int16_t)(hi << 8 | lo) >> 4; }
+    return sqrt((float)v[0] * v[0] + (float)v[1] * v[1] + (float)v[2] * v[2]) * 0.004;
+  }
   Wire.beginTransmission(MPU_ADDR); Wire.write(0x3B); Wire.endTransmission(false);
-  Wire.requestFrom(MPU_ADDR, 6);
+  Wire.requestFrom(MPU_ADDR, (uint8_t)6);
   if (Wire.available() < 6) return -1;
   int16_t x = Wire.read() << 8 | Wire.read(), y = Wire.read() << 8 | Wire.read(), z = Wire.read() << 8 | Wire.read();
   return sqrt((float)x * x + (float)y * y + (float)z * z) / 4096.0;   // +-8 g range
@@ -62,13 +70,23 @@ void setup() {
     Wire.begin(sda, scl);
     Serial.printf("[I2C]   scanning SDA D%d / SCL D%d ...\n", sda, scl);
     for (uint8_t a = 1; a < 127; a++) if (ping(a)) Serial.printf("[I2C]   found 0x%02X\n", a);
-    hasMpu = ping(MPU_ADDR);
+    const uint8_t cands[4] = {0x68, 0x69, 0x19, 0x18};
+    for (int i = 0; i < 4 && !hasMpu; i++) if (ping(cands[i])) { MPU_ADDR = cands[i]; hasMpu = true; }
   }
   if (hasMpu) {
-    Wire.beginTransmission(MPU_ADDR); Wire.write(0x6B); Wire.write(0x00); Wire.endTransmission();   // wake
-    Wire.beginTransmission(MPU_ADDR); Wire.write(0x1C); Wire.write(0x10); Wire.endTransmission();   // +-8 g
+    isLis = MPU_ADDR < 0x60;
+    if (isLis) {
+      Wire.beginTransmission(MPU_ADDR); Wire.write(0x0F); Wire.endTransmission(false);
+      Wire.requestFrom(MPU_ADDR, (uint8_t)1); int who = Wire.available() ? Wire.read() : -1;
+      Serial.printf("[MPU]   not an MPU6050: accelerometer at 0x%02X (WHO_AM_I 0x%02X) -> using it\n", MPU_ADDR, who);
+      Wire.beginTransmission(MPU_ADDR); Wire.write(0x20); Wire.write(0x57); Wire.endTransmission();   // 100 Hz, XYZ on
+      Wire.beginTransmission(MPU_ADDR); Wire.write(0x23); Wire.write(0x28); Wire.endTransmission();   // +-8 g, high-res
+    } else {
+      Wire.beginTransmission(MPU_ADDR); Wire.write(0x6B); Wire.write(0x00); Wire.endTransmission();   // wake
+      Wire.beginTransmission(MPU_ADDR); Wire.write(0x1C); Wire.write(0x10); Wire.endTransmission();   // +-8 g
+    }
     if (sda == 22) Serial.println("[MPU]   OK but SDA/SCL are SWAPPED -> swap the 2 wires (SDA to D21, SCL to D22)");
-    else           Serial.println("[MPU]   OK (0x68) -> lying still should read about 1.00 g");
+    else           Serial.println("[MPU]   OK -> lying still should read about 1.00 g");
   } else Serial.println("[MPU]   CHECK: not found -> MPU LED on? VCC 3.3V, GND, SDA D21, SCL D22");
 
   // 3) Touch
