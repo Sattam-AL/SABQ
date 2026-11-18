@@ -9,6 +9,8 @@
 // While running: tap the touch pad -> plays the next sound, shake/drop -> FALL
 
 #include <Wire.h>
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
 #include <DFRobotDFPlayerMini.h>
 
 #define PIN_R     25
@@ -38,6 +40,7 @@ float accelG() {
 }
 
 void setup() {
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);   // DFPlayer + speaker start-up can dip the supply; keep running
   Serial.begin(115200); delay(1500);
   line(); Serial.println("SABQ HELMET TEST"); line();
 
