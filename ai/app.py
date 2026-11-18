@@ -394,3 +394,109 @@ def get_vitals(worker_id: str):
 def reset_vitals(worker_id: str):
     vitals.pop(worker_id, None)
     return {"worker_id": worker_id, "reset": True}
+
+
+# 10. Engineers' daily log: who works where (zone + floor), their tasks today and a log of what happened
+class Task(BaseModel):
+    text: str
+    done: bool = False
+    due: str = ""                 # e.g. "14:00"
+
+
+class Engineer(BaseModel):
+    eng_id: str
+    name: str
+    discipline: str = "مدني"      # civil, safety, electrical, mechanical, equipment ...
+    zone_id: str = "Z-A"
+    floor: str = "الأرضي"
+    activity: str = ""            # current activity shown on the card
+    on_site: bool = True
+    phone: str = ""
+    tasks: List[Task] = []
+
+
+class LogEntry(BaseModel):
+    text: str
+    kind: Literal["note", "progress", "issue", "inspection"] = "note"
+
+
+engineers = {}
+eng_logs = {}     # eng_id -> [{time, text, kind}]
+
+
+def _seed_engineers():
+    seed = [
+        Engineer(eng_id="E-01", name="م. خالد العنزي", discipline="مدني · إنشائي", zone_id="Z-A", floor="الدور الثاني",
+                 activity="صب بلاطة سقف الدور الثاني", phone="0500000001",
+                 tasks=[Task(text="فحص حديد تسليح البلاطة", done=True, due="07:30"), Task(text="اعتماد القوالب والدعامات", done=True, due="09:00"),
+                        Task(text="صب الخرسانة C35 (42 م³)", due="14:00"), Task(text="أخذ 6 مكعبات خرسانة للفحص", due="14:30")]),
+        Engineer(eng_id="E-02", name="م. نورة الشمري", discipline="سلامة · HSE", zone_id="Z-B", floor="الدور الثالث",
+                 activity="فحص السقالات والحماية من السقوط", phone="0500000002",
+                 tasks=[Task(text="اجتماع السلامة الصباحي (Toolbox Talk)", done=True, due="06:45"), Task(text="فحص بطاقات السقالات Scafftag", done=True, due="08:00"),
+                        Task(text="التحقق من أحزمة الأمان في الدور الثالث", due="11:00"), Task(text="تصريح عمل على ارتفاع للواجهة", due="13:00")]),
+        Engineer(eng_id="E-03", name="م. فهد الرويلي", discipline="معدات · رافعات", zone_id="Z-C", floor="الأرضي",
+                 activity="رفع حديد التسليح للدور الثالث بالرافعة البرجية", phone="0500000003",
+                 tasks=[Task(text="الفحص اليومي للرافعة البرجية", done=True, due="06:30"), Task(text="رفع 8 طن حديد للدور الثالث", due="10:00"),
+                        Task(text="إيقاف الرفع إذا الرياح > 40 كم/س", due="طوال اليوم")]),
+        Engineer(eng_id="E-04", name="م. سارة القحطاني", discipline="كهرباء", zone_id="Z-A", floor="الدور الأول",
+                 activity="تمديد مواسير الكهرباء قبل اللياسة", phone="0500000004",
+                 tasks=[Task(text="فحص اللوحة الكهربائية المؤقتة", done=True, due="08:00"), Task(text="تمديد مواسير الإنارة - الجناح الشرقي", due="12:00"),
+                        Task(text="استلام مواسير من المورد", due="15:00")]),
+    ]
+    logs = {
+        "E-01": [("07:35", "تم فحص حديد البلاطة ومطابق للمخططات S-201", "inspection"), ("09:10", "اعتماد القوالب، جاهزين للصب بعد الظهر", "progress"),
+                 ("11:20", "طلب تأجيل الصب إذا الحرارة فوق 40° حسب تنبيه سَبْق", "issue")],
+        "E-02": [("06:50", "اجتماع السلامة: 24 عامل حضروا، الموضوع: العمل على ارتفاع", "note"), ("08:15", "سقالة رقم 3 بطاقتها حمراء، أُوقف العمل عليها", "issue")],
+        "E-03": [("06:40", "فحص الرافعة سليم، حمل الاختبار OK", "inspection")],
+        "E-04": [("08:10", "اللوحة المؤقتة سليمة، تم تركيب قاطع تسريب أرضي", "inspection")],
+    }
+    for e in seed:
+        engineers[e.eng_id] = e.model_dump()
+        eng_logs[e.eng_id] = [{"time": t, "text": x, "kind": k} for t, x, k in logs.get(e.eng_id, [])]
+
+
+_seed_engineers()
+
+
+@app.get("/engineers")
+def list_engineers():
+    return [{**e, "log": eng_logs.get(i, [])} for i, e in engineers.items()]
+
+
+@app.post("/engineer")
+def save_engineer(e: Engineer):
+    old = engineers.get(e.eng_id)
+    d = e.model_dump()
+    if old and not d["tasks"]:
+        d["tasks"] = old["tasks"]          # keep tasks when only the card details are updated
+    engineers[e.eng_id] = d
+    eng_logs.setdefault(e.eng_id, [])
+    return d
+
+
+@app.post("/engineer/{eng_id}/log")
+def add_log(eng_id: str, entry: LogEntry):
+    if eng_id not in engineers:
+        raise HTTPException(status_code=404, detail="Unknown engineer")
+    row = {**entry.model_dump(), "time": datetime.now().strftime("%H:%M")}
+    eng_logs[eng_id].append(row)
+    return row
+
+
+@app.post("/engineer/{eng_id}/task")
+def add_task(eng_id: str, t: Task):
+    if eng_id not in engineers:
+        raise HTTPException(status_code=404, detail="Unknown engineer")
+    engineers[eng_id]["tasks"].append(t.model_dump())
+    return engineers[eng_id]
+
+
+@app.post("/engineer/{eng_id}/task/{idx}/toggle")
+def toggle_task(eng_id: str, idx: int):
+    e = engineers.get(eng_id)
+    if not e or not (0 <= idx < len(e["tasks"])):
+        raise HTTPException(status_code=404, detail="Unknown task")
+    e["tasks"][idx]["done"] = not e["tasks"][idx]["done"]
+    if e["tasks"][idx]["done"]:
+        eng_logs[eng_id].append({"time": datetime.now().strftime("%H:%M"), "text": "أنجز: " + e["tasks"][idx]["text"], "kind": "progress"})
+    return e

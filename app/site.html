@@ -141,6 +141,52 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
 .kv div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
 .kv b{display:block;font-size:21px;direction:ltr;text-align:right;font-family:var(--mono)}.kv small{color:var(--muted)}
 #hrchart{width:100%;height:150px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+
+/* tabs + engineers */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;position:sticky;top:0;z-index:5}
+.tabs button{font:inherit;font-size:13.5px;font-weight:600;padding:9px;border-radius:9px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--panel2);color:var(--accent2);box-shadow:inset 0 0 0 1px var(--line2)}
+.tabs button span{font-family:var(--mono);font-size:11px;background:var(--bg);border-radius:6px;padding:1px 6px;margin-inline-start:6px;color:var(--muted)}
+.day{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.day b{font-size:15px}.day small{color:var(--muted);font-size:12px}
+.prog{height:7px;border-radius:7px;background:var(--line);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:7px}
+.floors{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.floors div{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:6px;text-align:center;font-size:11.5px;color:var(--muted)}
+.floors div b{display:block;font-size:16px;color:var(--ink);font-family:var(--mono)}
+.floors div.has{border-color:rgba(245,181,10,.45);color:var(--accent2)}
+.eng{padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px;cursor:pointer;transition:.15s;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}
+.eng:hover{border-color:var(--accent)}
+.eng .av{width:40px;height:40px;grid-row:span 2}
+.eng .nm{font-weight:700;font-size:14px}
+.eng .ds{color:var(--muted);font-size:12px}
+.eng .loc{font-size:11.5px;padding:3px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line2);white-space:nowrap}
+.eng .act{grid-column:1/-1;font-size:12.5px;color:var(--ink);margin-top:4px}
+.eng .act::before{content:"▸ ";color:var(--accent)}
+.eng .prog{grid-column:1/-1;margin-top:4px;height:5px}
+.eng .ft{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim)}
+.eng.risk2{border-color:rgba(239,68,68,.5)}
+.eng .rk{font-weight:600}
+#engm{position:fixed;inset:0;background:rgba(3,7,15,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:31;backdrop-filter:blur(4px)}
+#engm .box{background:var(--panel);border:1px solid var(--line2);border-radius:18px;width:min(860px,100%);max-height:100%;overflow:auto;padding:20px;display:grid;gap:14px}
+.eh{display:flex;align-items:center;gap:14px}.eh .av{width:54px;height:54px;font-size:20px}
+.eh h3{margin:0;font-size:20px;color:var(--accent2)}.eh .grow{flex:1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sec{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.sec h4{margin:0 0 10px;font-size:13.5px;color:var(--ink)}
+.task{display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;border:1px solid var(--line);margin-bottom:6px;background:var(--bg);font-size:13px;cursor:pointer}
+.task input{accent-color:var(--low);width:16px;height:16px}
+.task.done span{text-decoration:line-through;color:var(--dim)}
+.task small{margin-inline-start:auto;font-family:var(--mono);color:var(--dim);font-size:11.5px}
+.log{position:relative;padding-inline-start:16px;border-inline-start:2px solid var(--line2);margin-inline-start:6px}
+.log div{position:relative;padding:4px 0 10px;font-size:12.5px;line-height:1.5}
+.log div::before{content:"";position:absolute;inset-inline-start:-22px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--bg2)}
+.log div.issue::before{background:var(--high)}.log div.inspection::before{background:var(--info)}.log div.progress::before{background:var(--low)}
+.log .t{font-family:var(--mono);color:var(--dim);font-size:11.5px;margin-inline-end:6px}
+.inl{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:8px}
+.inl input,.inl select,.fadd input,.fadd select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;min-width:0}
+.fadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:12px;border-top:1px dashed var(--line2)}
+.chipz{display:flex;flex-wrap:wrap;gap:6px}.chipz span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line2)}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr;grid-template-rows:60vh auto}#plan{margin:14px}aside{padding:0 14px 14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -173,6 +219,8 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
     <div class="hint" id="hint">المناطق تُقرأ من طبقات المخطط: ZONE_A ← Z-A ، ZONE_B ← Z-B ، ZONE_C ← Z-C</div>
   </section>
   <aside>
+    <div class="tabs"><button id="tMon" class="on" type="button">المراقبة الحية</button><button id="tEng" type="button">يوميات المهندسين<span id="engCount">0</span></button></div>
+    <div id="paneMon" style="display:contents">
     <div class="card"><h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></i>المناطق<em>تتحدث كل 3 ثوانٍ</em></h2><div id="zones"></div></div>
     <div class="card">
       <h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></i>التحكم في المحطة والخوذة</h2>
@@ -212,10 +260,38 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
       </div>
     </div>
     <div class="card"><h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></i>آخر الأحداث</h2><div id="events"><div class="ev" style="color:var(--muted)">لا أحداث بعد</div></div></div>
+    </div>
+    <div id="paneEng" hidden style="display:none;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="day"><div><b id="dayTitle">يومية الموقع</b><br><small id="daySub">—</small></div><div style="text-align:left"><b id="dayPct" style="font-family:var(--mono);color:var(--accent2)">0%</b><br><small>من مهام اليوم</small></div></div>
+        <div class="prog"><i id="dayBar" style="width:0"></i></div>
+        <div class="floors" id="floors"></div>
+      </div>
+      <div class="card"><h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20M4 18v-2a8 8 0 0 1 16 0v2M12 8V4M9 9.5V6M15 9.5V6"/></svg></i>المهندسون في الموقع<em>اضغط على المهندس لتفاصيله</em></h2><div id="engs"></div>
+        <div class="fadd">
+          <input id="eid" placeholder="الرقم E-05" dir="ltr"><input id="ename" placeholder="الاسم">
+          <input id="edisc" placeholder="التخصص (مدني، كهرباء…)"><select id="ezone"></select>
+          <select id="efloor"><option>الأرضي</option><option>الدور الأول</option><option>الدور الثاني</option><option>الدور الثالث</option><option>السطح</option></select>
+          <input id="eact" placeholder="العمل الحالي">
+          <button class="btn" id="eadd" style="grid-column:1/-1" type="button">إضافة / تحديث مهندس</button>
+        </div>
+      </div>
+    </div>
   </aside>
 </main>
 <div id="alarm" hidden><span class="big">🚨</span><span id="alarmText">سقوط عامل</span><button id="alarmOk" type="button">تم الاطلاع</button></div>
 <div id="toasts"></div>
+<div id="engm" hidden><div class="box" role="dialog" aria-label="ملف المهندس">
+  <div class="eh"><div class="av" id="mav"></div><div class="grow"><h3 id="mname"></h3><div class="note2" id="mmeta"></div></div><button class="btn" id="mclose" type="button">إغلاق</button></div>
+  <div class="chipz" id="mchips"></div>
+  <div class="cols">
+    <div class="sec"><h4>مهام اليوم</h4><div id="mtasks"></div>
+      <div class="inl"><input id="mtask" placeholder="مهمة جديدة"><input id="mdue" placeholder="الوقت" style="width:80px" dir="ltr"><button class="btn" id="mtadd" type="button">إضافة</button></div></div>
+    <div class="sec"><h4>اليومية (سجل العمل)</h4><div class="log" id="mlog"></div>
+      <div class="inl"><input id="mnote" placeholder="اكتب ملاحظة أو تقدّم في العمل"><select id="mkind"><option value="note">ملاحظة</option><option value="progress">تقدّم</option><option value="inspection">فحص</option><option value="issue">مشكلة</option></select><button class="btn" id="mladd" type="button">تسجيل</button></div></div>
+  </div>
+  <div class="sec"><h4>العمال في منطقته</h4><div class="chipz" id="mworkers"></div></div>
+</div></div>
 <div id="prof" hidden><div class="box" role="dialog" aria-label="ملف العامل">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 id="pname"></h3><button class="btn" id="pclose">إغلاق</button></div>
   <div id="pmeta" class="note2"></div>
@@ -291,6 +367,7 @@ function drawDxf(text){
     el("rect", {x:-fs*3.4, y:-fs*1.2, width:fs*6.8, height:fs*2.6, rx:fs*.4, fill:"rgba(11,18,32,.85)", stroke:"#334155", "stroke-width":sw}, g);
     const t1 = el("text", {y:-fs*.05, "text-anchor":"middle", "font-size":fs, "font-weight":700, fill:"#fff", "font-family":"Segoe UI,Arial", direction:"ltr"}, g); t1.textContent = z;
     const t2 = el("text", {y:fs*1, "text-anchor":"middle", "font-size":fs*.72, fill:"#cbd5e1", "font-family":"Segoe UI,Tahoma", class:"sub"}, g); t2.textContent = "—";
+    const t3 = el("text", {y:fs*2.35, "text-anchor":"middle", "font-size":fs*.62, fill:"#ffcf4a", "font-family":"Segoe UI,Tahoma", class:"engl"}, g); t3.textContent = "";
     el("circle", {class:"pulse", r:1, cx:0, cy:0, style:"display:none"}, g);
   }
   fillZoneSelect(); paint();
@@ -440,6 +517,66 @@ $("alarmOk").onclick = ()=> $("alarm").hidden = true;
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#seg button").forEach(x=>x.classList.toggle("on", x===b)); $("clevel").value = b.dataset.v;
 });
+
+// ---------- engineers' daily log ----------
+let engs = [], engOpen = null;
+const FLOORS = ["الأرضي","الدور الأول","الدور الثاني","الدور الثالث"];
+const initials = n => (n||"").replace(/^م\.\s*/,"").trim().charAt(0);
+function showTab(eng){
+  $("tMon").classList.toggle("on",!eng); $("tEng").classList.toggle("on",eng);
+  $("paneMon").style.display = eng ? "none" : "contents";
+  $("paneEng").hidden = !eng; $("paneEng").style.display = eng ? "flex" : "none";
+}
+$("tMon").onclick = ()=>showTab(false); $("tEng").onclick = ()=>showTab(true);
+async function pollEng(){
+  try{ engs = await (await fetch(api()+"/engineers")).json(); }catch(e){ return; }
+  renderEng(); if (engOpen) renderEngModal();
+}
+function zoneLv(z){ const s=(state.zones||{})[z]; return s&&s.level!==undefined ? s.level : null; }
+function renderEng(){
+  $("engCount").textContent = engs.length;
+  const all = engs.flatMap(e=>e.tasks), done = all.filter(t=>t.done).length, pct = all.length ? Math.round(done/all.length*100) : 0;
+  $("dayTitle").textContent = "يومية الموقع · " + new Date().toLocaleDateString("ar-SA-u-ca-gregory",{weekday:"long",day:"numeric",month:"long"});
+  $("daySub").textContent = `${engs.filter(e=>e.on_site).length} مهندس في الموقع · ${done} من ${all.length} مهمة منجزة · ${engs.reduce((a,e)=>a+e.log.filter(l=>l.kind==="issue").length,0)} ملاحظة مشكلة`;
+  $("dayPct").textContent = pct+"%"; $("dayBar").style.width = pct+"%";
+  $("floors").innerHTML = FLOORS.map(f=>{ const n=engs.filter(e=>e.floor===f).length; return `<div class="${n?"has":""}"><b>${n}</b>${f}</div>`; }).join("");
+  $("engs").innerHTML = engs.map(e=>{
+    const dn=e.tasks.filter(t=>t.done).length, p=e.tasks.length?Math.round(dn/e.tasks.length*100):0, lv=zoneLv(e.zone_id);
+    const rk = lv===null ? "" : `<span class="rk" style="color:var(${LEVEL[lv][1]})">● ${LEVEL[lv][0]}</span>`;
+    const last = e.log[e.log.length-1];
+    return `<div class="eng ${lv===2?"risk2":""}" data-e="${e.eng_id}"><div class="av">${initials(e.name)}</div><div class="nm">${e.name}</div><span class="loc"><span dir="ltr">${e.zone_id}</span> · ${e.floor}</span>
+      <div class="ds">${e.discipline}</div><span style="font-size:12px">${rk}</span>
+      <div class="act">${e.activity||"—"}</div><div class="prog"><i style="width:${p}%"></i></div>
+      <div class="ft"><span>${dn}/${e.tasks.length} مهام</span><span>${last?`آخر تسجيل ${last.time}`:"لا تسجيلات"}</span></div></div>`;
+  }).join("") || '<div class="note2">لا يوجد مهندسون بعد</div>';
+  document.querySelectorAll("#engs .eng").forEach(c=>c.onclick=()=>{ engOpen=c.dataset.e; $("engm").hidden=false; renderEngModal(); });
+  // map labels: engineers per zone
+  for (const z of zoneIds){ const t=document.querySelector(`#lab-${z} .engl`); if(!t) continue; const n=engs.filter(e=>e.zone_id===z);
+    t.textContent = n.length ? `${n.length} مهندس · ${[...new Set(n.map(e=>e.floor))].join("، ")}` : ""; }
+  $("ezone").innerHTML = zoneIds.map(z=>`<option>${z}</option>`).join("");
+}
+function renderEngModal(){
+  const e = engs.find(x=>x.eng_id===engOpen); if(!e) return;
+  const lv = zoneLv(e.zone_id), z=(state.zones||{})[e.zone_id]||{};
+  $("mav").textContent = initials(e.name); $("mname").textContent = e.name;
+  $("mmeta").innerHTML = `<span dir="ltr">${e.eng_id}</span> · ${e.discipline}${e.phone?` · <span dir="ltr">${e.phone}</span>`:""}`;
+  $("mchips").innerHTML = `<span>📍 المنطقة <b dir="ltr">${e.zone_id}</b></span><span>🏢 ${e.floor}</span><span>🔧 ${e.activity||"—"}</span>`+
+    (lv!==null?`<span style="border-color:var(${LEVEL[lv][1]});color:var(${LEVEL[lv][1]})">خطر المنطقة: ${LEVEL[lv][0]} ${Math.round(z.risk_score)}</span>`:"")+
+    (z.temperature!=null?`<span dir="ltr">🌡 ${z.temperature.toFixed(1)}°C</span>`:"");
+  $("mtasks").innerHTML = e.tasks.map((t,i)=>`<label class="task ${t.done?"done":""}"><input type="checkbox" data-i="${i}" ${t.done?"checked":""}><span>${t.text}</span><small>${t.due||""}</small></label>`).join("") || '<div class="note2">لا مهام</div>';
+  document.querySelectorAll("#mtasks input").forEach(c=>c.onchange=async()=>{ try{ await fetch(api()+`/engineer/${encodeURIComponent(e.eng_id)}/task/${c.dataset.i}/toggle`,{method:"POST"}); }catch(x){} pollEng(); });
+  $("mlog").innerHTML = e.log.slice().reverse().map(l=>`<div class="${l.kind}"><span class="t">${l.time}</span>${l.text}</div>`).join("") || '<div class="note2" style="padding:0">لا تسجيلات اليوم</div>';
+  const ws = (state.workers||[]).filter(w=>w.zone_id===e.zone_id);
+  $("mworkers").innerHTML = ws.map(w=>`<span>👷 ${w.name||w.worker_id} <span dir="ltr" style="color:var(--dim)">${w.worker_id}</span> · ${LANGS[w.lang]||""}</span>`).join("") || '<span style="color:var(--dim)">لا يوجد عمال مسجلين في هذه المنطقة</span>';
+}
+$("mclose").onclick = ()=>{ $("engm").hidden=true; engOpen=null; };
+$("engm").onclick = ev=>{ if(ev.target.id==="engm") $("mclose").onclick(); };
+const postJ = (u,b)=>fetch(api()+u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+$("mladd").onclick = async ()=>{ const t=$("mnote").value.trim(); if(!t||!engOpen) return; try{ await postJ(`/engineer/${encodeURIComponent(engOpen)}/log`,{text:t,kind:$("mkind").value}); $("mnote").value=""; }catch(x){} pollEng(); };
+$("mtadd").onclick = async ()=>{ const t=$("mtask").value.trim(); if(!t||!engOpen) return; try{ await postJ(`/engineer/${encodeURIComponent(engOpen)}/task`,{text:t,due:$("mdue").value.trim()}); $("mtask").value=""; $("mdue").value=""; }catch(x){} pollEng(); };
+$("eadd").onclick = async ()=>{ const id=$("eid").value.trim(), nm=$("ename").value.trim(); if(!id||!nm) return;
+  try{ await postJ("/engineer",{eng_id:id,name:nm,discipline:$("edisc").value.trim()||"مدني",zone_id:$("ezone").value,floor:$("efloor").value,activity:$("eact").value.trim(),tasks:[]}); }catch(x){} pollEng(); };
+pollEng(); setInterval(pollEng, 4000);
 setInterval(()=>{ $("clock").textContent = new Date().toLocaleTimeString("en-GB"); }, 1000);
 $("dxf").onchange = e => { const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ drawDxf(rd.result); $("planName").textContent = f.name; }catch(err){ $("hint").textContent="تعذّر قراءة الملف. احفظه من أوتوكاد بصيغة DXF (ASCII)."; } }; rd.readAsText(f); };
 try{ const saved = localStorage.getItem("sabq-api"); if (saved) $("api").value = saved; }catch(e){}
