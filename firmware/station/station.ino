@@ -43,13 +43,13 @@ const char* ZONE_ID       = "Z-A";               // Z-A / Z-B / Z-C
 #define PIN_JOY_Y   39
 #define PIN_JOY_SW  13
 #define PIN_PIR     32
-#define USE_PIR     0      // 1 = PIR motion sensor in use; 0 = ignore it (stuck HIGH), IR alone triggers KEEP OUT
+#define USE_PIR     1      // 1 = PIR motion sensor in use (aim it at the crane zone); 0 = ignore it, IR alone triggers KEEP OUT
 #define PIN_RELAY   33
 #define LED_GREEN   14
 #define LED_YELLOW  26
 #define LED_RED     27
 #define PIN_BUZZER  25     // 5V active buzzer through an S8050 transistor (1k to the base)
-#define USE_BUZZER  1      // 0 = no buzzer wired
+#define USE_BUZZER  0      // 1 = 5V buzzer wired on D25 via S8050; 0 = no buzzer
 
 DHT dht(PIN_DHT, DHT11);
 Adafruit_SSD1306 oled(128, 64, &Wire, -1, 100000, 100000);   // slow I2C = stable with many wires
