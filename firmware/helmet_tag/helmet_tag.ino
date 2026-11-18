@@ -25,7 +25,8 @@
 #define PIN_MOTOR  32     // via S8050 + 1k
 #define DF_RX      16     // ESP32 RX2  <- DFPlayer TX
 #define DF_TX      17     // ESP32 TX2  -> DFPlayer RX (through 1k)
-#define MPU_ADDR   0x68
+uint8_t MPU_ADDR = 0x68;   // auto-detected: 0x68/0x69 MPU6050, 0x18/0x19 LIS3DH-type accelerometer
+bool isLis = false;
 #define PIN_TOUCH  33     // TTP223 SIG
 
 #define USE_MOTOR  0      // 1 = vibration motor wired (S8050 + diode), 0 = colour + voice only
@@ -37,7 +38,7 @@ const unsigned long POLL_MS = 5000;
 
 HardwareSerial dfSerial(2);
 DFRobotDFPlayerMini df;
-bool hasDf = false, hasMpu = false, online = false;
+bool hasDf = false, hasMpu = false, online = false, useRoot = false;   // useRoot: SD has no language folder -> play files by order
 int level = -1;                 // -1 unknown, 0 safe, 1 caution, 2 danger
 String alertId = "001";
 int    langFolder = LANG_FOLDER;   // can be changed live from the website (site.html)
@@ -55,7 +56,7 @@ void vibrate(int pulses, int onMs) {
 
 void say(const String& id) {             // /<LANG_FOLDER>/<id>.mp3 on the SD card
   Serial.printf("voice %02d/%s.mp3\n", langFolder, id.c_str());
-  if (hasDf) df.playFolder(langFolder, id.toInt());
+  if (hasDf) { if (useRoot) df.play(id.toInt()); else df.playFolder(langFolder, id.toInt()); }
 }
 
 // green solid · yellow slow blink (1 Hz) · red fast blink (4 Hz) · fall = red/blue flash · blue blink = no connection
@@ -83,15 +84,28 @@ void setLevel(int lv, const String& id) {
 void mpuWrite(uint8_t reg, uint8_t val) { Wire.beginTransmission(MPU_ADDR); Wire.write(reg); Wire.write(val); Wire.endTransmission(); }
 
 bool mpuBegin() {
-  Wire.beginTransmission(MPU_ADDR); if (Wire.endTransmission() != 0) return false;
-  mpuWrite(0x6B, 0x00);   // wake up
-  mpuWrite(0x1C, 0x10);   // accel range ±8 g  (4096 LSB/g)
-  return true;
+  const uint8_t cands[4] = {0x68, 0x69, 0x19, 0x18};
+  for (int i = 0; i < 4; i++) {
+    Wire.beginTransmission(cands[i]);
+    if (Wire.endTransmission() != 0) continue;
+    MPU_ADDR = cands[i]; isLis = MPU_ADDR < 0x60;
+    if (isLis) { mpuWrite(0x20, 0x57); mpuWrite(0x23, 0x28); }   // LIS3DH: 100 Hz XYZ, +-8 g high-res
+    else       { mpuWrite(0x6B, 0x00); mpuWrite(0x1C, 0x10); }   // MPU6050: wake, +-8 g (4096 LSB/g)
+    return true;
+  }
+  return false;
 }
 
 float accelG() {          // total acceleration in g
+  if (isLis) {
+    Wire.beginTransmission(MPU_ADDR); Wire.write(0xA8); Wire.endTransmission(false);
+    Wire.requestFrom(MPU_ADDR, (uint8_t)6);
+    if (Wire.available() < 6) return 1.0;
+    int16_t v[3]; for (int i = 0; i < 3; i++) { uint8_t lo = Wire.read(), hi = Wire.read(); v[i] = (int16_t)(hi << 8 | lo) >> 4; }
+    return sqrt((float)v[0] * v[0] + (float)v[1] * v[1] + (float)v[2] * v[2]) * 0.004;
+  }
   Wire.beginTransmission(MPU_ADDR); Wire.write(0x3B); Wire.endTransmission(false);
-  Wire.requestFrom(MPU_ADDR, 6);
+  Wire.requestFrom(MPU_ADDR, (uint8_t)6);
   if (Wire.available() < 6) return 1.0;
   int16_t x = Wire.read() << 8 | Wire.read(), y = Wire.read() << 8 | Wire.read(), z = Wire.read() << 8 | Wire.read();
   return sqrt((float)x * x + (float)y * y + (float)z * z) / 4096.0;
@@ -214,8 +228,13 @@ void setup() {
   delay(1000);                                   // DFPlayer needs time after power-up
   hasDf = df.begin(dfSerial);
   if (!hasDf) { delay(500); hasDf = df.begin(dfSerial, true, false); }   // some black clones (MP3-TF-16P) need no-ACK mode
-  if (hasDf) df.volume(25);                      // 0..30
-  Serial.printf("MPU6050 %s · DFPlayer %s\n", hasMpu ? "OK" : "NOT FOUND", hasDf ? "OK" : "NOT FOUND (check SD card + wiring)");
+  if (hasDf) {
+    df.setTimeOut(600);
+    df.volume(20);                               // 0..30 (lower = less current, fewer resets)
+    useRoot = df.readFileCountsInFolder(langFolder) <= 0;   // no language folder (or clone chip) -> play by file order
+  }
+  Serial.printf("Accel %s (0x%02X) · DFPlayer %s%s\n", hasMpu ? "OK" : "NOT FOUND", MPU_ADDR,
+                hasDf ? "OK" : "NOT FOUND (check SD card + wiring)", useRoot ? " · playing by file order" : "");
   selfTest();
   connectWiFi();
 }
