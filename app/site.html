@@ -61,6 +61,7 @@ main{display:grid;grid-template-columns:1fr 390px;min-height:0}
 .ptitle b{color:var(--ink);font-weight:600}.ptitle span{color:var(--muted)}
 .legend{position:absolute;bottom:14px;right:16px;display:flex;gap:14px;background:rgba(10,19,34,.88);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:12.5px;backdrop-filter:blur(6px)}
 .legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
+.legend{flex-wrap:wrap;max-width:calc(100% - 400px)}
 .hint{position:absolute;bottom:14px;left:16px;background:rgba(10,19,34,.88);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--dim);max-width:340px;backdrop-filter:blur(6px)}
 aside{overflow:auto;padding:14px 20px 20px 14px;display:flex;flex-direction:column;gap:14px}
 aside h2{margin:0 0 10px;font-size:14.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}
@@ -187,6 +188,21 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
 .fadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:12px;border-top:1px dashed var(--line2)}
 .chipz{display:flex;flex-wrap:wrap;gap:6px}.chipz span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line2)}
 @media (max-width:760px){.cols{grid-template-columns:1fr}}
+
+#insights{position:absolute;top:14px;left:16px;width:fit-content;max-width:calc(100% - 260px);background:rgba(8,14,34,.9);border:1px solid var(--line2);border-radius:12px;padding:6px 8px;backdrop-filter:blur(6px);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.insh{font-size:12.5px;padding:0 4px;font-weight:700;color:var(--accent2);display:flex;align-items:center;gap:6px}
+.insh::before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80;animation:live 1.6s infinite}
+.ins{display:flex;gap:7px;align-items:center;font-size:12px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--line);white-space:nowrap}
+.ins i{width:9px;height:9px;border-radius:50%}.ins b{font-family:var(--mono);font-size:13px}
+.ins small{color:var(--dim);font-size:11.5px}
+.ins em{font-style:normal;color:var(--muted);font-size:11.5px}
+.legend .lg-h::before{background:#38bdf8!important;border-radius:50%!important;box-shadow:0 0 0 2px #fff inset}
+.legend .lg-e::before{background:#f5c518!important;transform:rotate(45deg);width:9px!important;height:9px!important}
+.legend .lg-s::before{background:transparent!important;border:2px solid #38bdf8;border-radius:50%!important}
+@keyframes fr{0%{opacity:.9}100%{opacity:0}}
+.fallring{animation:fr 1.2s ease-out infinite}.fallring.f2{animation-delay:.4s}.fallring.f3{animation-delay:.8s}
+.ring{animation:fr 2.4s ease-out infinite}.ring.r2{animation-delay:.8s}.ring.r3{animation-delay:1.6s}
+#plan{background:radial-gradient(1100px 600px at 50% 30%,#101d3c,#070d1c)}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr;grid-template-rows:60vh auto}#plan{margin:14px}aside{padding:0 14px 14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -215,8 +231,9 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
   <section id="plan">
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="ptitle"><b>المخطط الحي</b><span id="planName">مخطط تجريبي</span></div>
-    <div class="legend"><span style="--c:var(--low)">منخفض</span><span style="--c:var(--med)">متوسط</span><span style="--c:var(--high)">عالي</span><span style="--c:var(--none)">بدون قراءة</span></div>
-    <div class="hint" id="hint">المناطق تُقرأ من طبقات المخطط: ZONE_A ← Z-A ، ZONE_B ← Z-B ، ZONE_C ← Z-C</div>
+    <div id="insights"></div>
+    <div class="legend"><span style="--c:var(--low)">منخفض</span><span style="--c:var(--med)">متوسط</span><span style="--c:var(--high)">عالي</span><span style="--c:var(--none)">بدون قراءة</span><span class="lg-h">خوذة عامل</span><span class="lg-e">مهندس</span><span class="lg-s">المحطة</span></div>
+    <div class="hint" id="hint" hidden>المناطق تُقرأ من طبقات المخطط: ZONE_A ← Z-A ، ZONE_B ← Z-B ، ZONE_C ← Z-C</div>
   </section>
   <aside>
     <div class="tabs"><button id="tMon" class="on" type="button">المراقبة الحية</button><button id="tEng" type="button">يوميات المهندسين<span id="engCount">0</span></button></div>
@@ -320,7 +337,7 @@ function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); fo
 function drawDxf(text){
   const Parser = window.DxfParser.default || window.DxfParser;
   const dxf = new Parser().parseSync(text);
-  svg.innerHTML = ""; zoneShapes = {};
+  svg.innerHTML = ""; zoneShapes = {}; stationXY = null;
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   const grow=(x,y)=>{minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)};
   for (const e of dxf.entities){
@@ -331,12 +348,16 @@ function drawDxf(text){
   const pad = (maxX-minX)*0.04, W = maxX-minX+2*pad, H = maxY-minY+2*pad;
   svg.setAttribute("viewBox", `${minX-pad} ${-(maxY+pad)} ${W} ${H}`);
   const sw = W/900;
-  const gZ = el("g",{}), gC = el("g",{}), gT = el("g",{}), gL = el("g",{id:"labels"});
+  const gZ = el("g",{}), gC = el("g",{}), gT = el("g",{}), gO = el("g",{id:"overlay"}), gL = el("g",{id:"labels"});
+  PLAN = {fs: Math.max(W, H)/58, sw};
+  const defs = el("defs",{}); defs.innerHTML = '<filter id="zglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="'+(W/500)+'"/></filter>';
   for (const e of dxf.entities){
     const z = zoneIdFromLayer(e.layer);
     const L = (e.layer||"").toUpperCase();
-    const LC = {WALL:"#b9c8e6", COLUMN:"#d6e0f5", GRID:"#3d5580", DIM:"#6b8cc4", DOOR:"#8fa6d1", STAIR:"#a3b5da",
-                FURN:"#4d6390", CRANE:"#f5c518", SCAFFOLD:"#c9a227", TITLE:"#7f93bb", ROAD:"#55688f", STATION:"#38bdf8"};
+    const LC = {WALL:"#cfdcf5", COLUMN:"#e3ebfb", GRID:"#4a6596", DIM:"#7f9fd6", DOOR:"#9fb6e0", STAIR:"#b3c4e6",
+                FURN:"#5d76a6", CRANE:"#f5c518", SCAFFOLD:"#d9b23a", TITLE:"#8ea3cc", ROAD:"#647aa6", STATION:"#38bdf8",
+                SITE_BOUNDARY:"#8ea3cc", FACILITY:"#8aa0cc"};
+    if (L==="STATION" && e.type==="CIRCLE" && (!stationXY || e.radius > stationXY[2])) stationXY = [e.center.x, -e.center.y, e.radius];
     const stroke = z ? "#cbd5e1" : (LC[L] || css("--cad"));
     const wgt = z ? 1.6 : L==="WALL" ? 1.5 : L==="GRID"||L==="FURN" ? .7 : 1;
     const base = {fill:"none", stroke, "stroke-width": wgt*sw, "vector-effect":"non-scaling-stroke"};
@@ -364,12 +385,13 @@ function drawDxf(text){
     }
   }
   zoneIds = Object.keys(zoneShapes).sort();
+  for (const z of zoneIds) for (const sh of zoneShapes[z]){ const c = sh.cloneNode(); c.setAttribute("fill","none"); c.setAttribute("stroke-width", 4*sw); c.setAttribute("opacity",.6); c.setAttribute("filter","url(#zglow)"); c.classList.add("zg-"+z); gZ.insertBefore(c, gZ.firstChild); }
   // live labels at each zone centre
   for (const z of zoneIds){
     const b = zoneShapes[z][0].getBBox();
     const g = el("g", {id:"lab-"+z, transform:`translate(${b.x+b.width/2},${b.y+b.height/2})`}, gL);
     const fs = Math.max(W, H)/58;
-    el("rect", {x:-fs*3.4, y:-fs*1.2, width:fs*6.8, height:fs*2.6, rx:fs*.4, fill:"rgba(11,18,32,.85)", stroke:"#334155", "stroke-width":sw}, g);
+    el("rect", {x:-fs*3.4, y:-fs*1.2, width:fs*6.8, height:fs*2.6, rx:fs*.4, fill:"rgba(8,14,34,.92)", stroke:"#334155", "stroke-width":2*sw, class:"lbox"}, g);
     const t1 = el("text", {y:-fs*.05, "text-anchor":"middle", "font-size":fs, "font-weight":700, fill:"#fff", "font-family":"Segoe UI,Arial", direction:"ltr"}, g); t1.textContent = z;
     const t2 = el("text", {y:fs*1, "text-anchor":"middle", "font-size":fs*.72, fill:"#cbd5e1", "font-family":"Segoe UI,Tahoma", class:"sub"}, g); t2.textContent = "—";
     const t3 = el("text", {y:fs*2.35, "text-anchor":"middle", "font-size":fs*.62, fill:"#ffcf4a", "font-family":"Segoe UI,Tahoma", class:"engl"}, g); t3.textContent = "";
@@ -378,12 +400,77 @@ function drawDxf(text){
   fillZoneSelect(); paint();
 }
 
+// ---------- live overlay on the plan: station, helmets, engineers, links ----------
+let stationXY = null, PLAN = {fs:1, sw:1};
+function spot(z, i, salt){
+  const sh = (zoneShapes[z]||[])[0]; if (!sh) return null;
+  const b = sh.getBBox(), circ = sh.tagName==="circle";
+  const fx = (0.5 + (i+salt)*0.6180339) % 1, f0 = (0.27 + (i+salt)*0.3819660 + salt*.13) % 1;
+  const m = circ ? .26 : .12;
+  const fy = f0 < .5 ? m + f0*2*(.36-m) : .66 + (f0-.5)*2*(1-m-.66);      // keep clear of the zone label in the middle
+  return [b.x + b.width*(m + (1-2*m)*fx), b.y + b.height*fy];
+}
+function drawOverlay(){
+  const g = document.getElementById("overlay"); if (!g) return;
+  g.innerHTML = ""; const fs = PLAN.fs, sw = PLAN.sw;
+  const now = Date.now(), recentFall = {};
+  for (const e of lastEvents){ if ((e.type==="fall"||e.type==="sos") && e.worker_id) recentFall[e.worker_id] = recentFall[e.worker_id] || e; }
+  const per = {};
+  const W = (state.workers||[]).map(w=>{ const i = (per[w.zone_id] = (per[w.zone_id]||0)+1)-1; return {w, p: spot(w.zone_id, i, 0)}; }).filter(x=>x.p);
+  // links helmet -> station
+  if (stationXY) for (const {w,p} of W){
+    const f = recentFall[w.worker_id];
+    el("line",{x1:p[0],y1:p[1],x2:stationXY[0],y2:stationXY[1],stroke:f?"#ef4444":"#38bdf8","stroke-width":1.4*sw,"stroke-dasharray":`${fs*.45} ${fs*.35}`,opacity:.65,"vector-effect":"non-scaling-stroke"},g);
+  }
+  // station with radio rings
+  if (stationXY){
+    const [x,y] = stationXY;
+    for (const k of [1,2,3]) el("circle",{cx:x,cy:y,r:fs*1.2*k,fill:"none",stroke:"#38bdf8","stroke-width":1.2*sw,opacity:(.75-k*.2).toFixed(2),"vector-effect":"non-scaling-stroke",class:"ring r"+k},g);
+    el("circle",{cx:x,cy:y,r:fs*.7,fill:"#38bdf8",stroke:"#e0f2fe","stroke-width":1.5*sw,"vector-effect":"non-scaling-stroke"},g);
+  }
+  // helmets
+  for (const {w,p} of W){
+    const s = (state.zones||{})[w.zone_id]||{}, lv = s.level, f = recentFall[w.worker_id];
+    const col = f ? "#ef4444" : lv===2 ? "#f87171" : lv===1 ? "#fbbf24" : lv===0 ? "#4ade80" : "#38bdf8";
+    const gg = el("g",{transform:`translate(${p[0]},${p[1]})`,style:"cursor:pointer"},g);
+    if (f) for (const k of [1,2,3]) el("circle",{r:fs*.75*k,fill:"none",stroke:"#ef4444","stroke-width":2*sw,"vector-effect":"non-scaling-stroke",class:"fallring f"+k},gg);
+    el("circle",{r:fs*.55,fill:col,stroke:"#fff","stroke-width":1.6*sw,"vector-effect":"non-scaling-stroke"},gg);
+    const t = el("text",{x:fs*.85,y:fs*.28,"font-size":fs*.72,"font-weight":700,fill:"#fff","font-family":"Segoe UI,Arial",direction:"ltr",stroke:"rgba(8,14,34,.85)","stroke-width":fs*.18,"paint-order":"stroke"},gg);
+    t.textContent = `${w.worker_id} · ${(LANG_CODE[w.lang]||"").toUpperCase()}`;
+    gg.onclick = ()=>openProfile(w.worker_id);
+    const tip = el("title",{},gg); tip.textContent = `${w.name||w.worker_id} · ${LANGS[w.lang]||""}`;
+  }
+  // engineers
+  const perE = {};
+  for (const e of (typeof engs!=="undefined" ? engs : [])){
+    const i = (perE[e.zone_id] = (perE[e.zone_id]||0)+1)-1, p = spot(e.zone_id, i, 3.3); if (!p) continue;
+    const gg = el("g",{transform:`translate(${p[0]},${p[1]})`,style:"cursor:pointer"},g);
+    el("rect",{x:-fs*.5,y:-fs*.5,width:fs,height:fs,fill:"#f5c518",stroke:"#1a1300","stroke-width":1.2*sw,transform:"rotate(45)","vector-effect":"non-scaling-stroke"},gg);
+    const t = el("text",{x:-fs*.95,y:fs*.28,"text-anchor":"start",direction:"rtl","font-size":fs*.66,"font-weight":700,fill:"#fde68a","font-family":"Segoe UI,Tahoma",stroke:"rgba(8,14,34,.85)","stroke-width":fs*.16,"paint-order":"stroke"},gg);
+    const FL = {"الأرضي":"G","الدور الأول":"L1","الدور الثاني":"L2","الدور الثالث":"L3","السطح":"RF"};
+    t.textContent = `م. ${e.name.replace(/^م\.\s*/,"").split(" ")[0]} \u200E${FL[e.floor]||e.floor}\u200E`;
+    gg.onclick = ()=>{ engOpen = e.eng_id; $("engm").hidden = false; renderEngModal(); };
+  }
+  // insights panel
+  const rows = zoneIds.map(z=>{
+    const s = (state.zones||{})[z]||{}, lv = s.level;
+    const nW = (state.workers||[]).filter(w=>w.zone_id===z).length, nE = (typeof engs!=="undefined"?engs:[]).filter(e=>e.zone_id===z).length;
+    const why = lv===undefined ? "بانتظار المحطة" : [s.temperature!=null?`حرارة ${Math.round(s.temperature)}°`:"", s.wind_speed!=null?`رياح ${Math.round(s.wind_speed)}`:"", s.loud?"ضوضاء":"", s.near?"اقتراب":""].filter(Boolean).join(" · ");
+    const c = lv===undefined ? "var(--none)" : `var(${LEVEL[lv][1]})`;
+    return `<div class="ins"><i style="background:${c}"></i><b dir="ltr">${z}</b><span style="color:${c};font-weight:700">${lv===undefined?"—":LEVEL[lv][0]+" "+Math.round(s.risk_score)}</span><em>${why}</em><small>👷 ${nW} · ◆ ${nE}</small></div>`;
+  }).join("");
+  const box = $("insights"); if (box) box.innerHTML = `<div class="insh">تحليل سَبْق اللحظي</div>${rows}`;
+}
+const LANG_CODE = {1:"ar",2:"ur",3:"hi",4:"bn",5:"ne",6:"en"};
+
 // ---------- live state ----------
 function paint(){
   for (const z of zoneIds){
     const s = state.zones[z], lv = s && s.level !== undefined ? s.level : null;
     const color = lv === null ? css("--none") : css(LEVEL[lv][1]);
     zoneShapes[z].forEach(sh => { sh.setAttribute("fill", color); sh.setAttribute("fill-opacity", lv===2 ? .30 : .18); sh.setAttribute("stroke", color); });
+    document.querySelectorAll(".zg-"+z).forEach(g=>g.setAttribute("stroke", color));
+    const lb = document.querySelector(`#lab-${z} .lbox`); if (lb) lb.setAttribute("stroke", color);
     const lab = document.querySelector(`#lab-${z} .sub`);
     if (lab) lab.textContent = s && s.level!==undefined ? `${LEVEL[lv][0]} · ${Math.round(s.risk_score)}${s.temperature!=null ? ` · \u200E${Math.round(s.temperature)}°C\u200E` : ""}` : "بدون قراءة";
   }
@@ -406,6 +493,7 @@ function paint(){
     || '<div style="color:var(--muted)">أضف عامل وحدّد لغة تنبيهه، والخوذة تتبعها مباشرة.</div>';
   document.querySelectorAll("#workers .name").forEach(n=>n.onclick=()=>openProfile(n.dataset.p));
   if (openId) renderProfile();
+  drawOverlay();
   document.querySelectorAll("#workers select").forEach(s=>s.onchange=()=>{
     const w = state.workers.find(x=>x.worker_id===s.dataset.w); saveWorker({...w, lang:+s.value});
   });
@@ -560,6 +648,7 @@ function renderEng(){
   for (const z of zoneIds){ const t=document.querySelector(`#lab-${z} .engl`); if(!t) continue; const n=engs.filter(e=>e.zone_id===z);
     t.textContent = n.length ? `${n.length} مهندس · ${[...new Set(n.map(e=>e.floor))].join("، ")}` : ""; }
   $("ezone").innerHTML = zoneIds.map(z=>`<option>${z}</option>`).join("");
+  drawOverlay();
 }
 function renderEngModal(){
   const e = engs.find(x=>x.eng_id===engOpen); if(!e) return;
