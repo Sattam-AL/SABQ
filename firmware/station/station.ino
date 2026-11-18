@@ -301,7 +301,12 @@ void loop() {
     tempC = baseT + (demo ? demoOffset : 0); hum = baseH;
 
     sound  = readSound();
-    loud   = sound > quietSound + 150 && now - tBuzzLast > 400;   // ignore our own buzzer
+    // loud only if clearly above the quiet level for ~1.5 s in a row (a noisy mic module no longer
+    // flips the zone to MEDIUM on its own); ignore our own buzzer
+    static int loudCount = 0;
+    bool over = sound > quietSound + max(400, quietSound / 2) && now - tBuzzLast > 400;
+    loudCount = over ? min(loudCount + 1, 10) : 0;
+    loud = loudCount >= 3;
     nearBy = analogRead(PIN_IR) < 1000;
     motion = USE_PIR && digitalRead(PIN_PIR) == HIGH;
     heatIdx = dht.computeHeatIndex(tempC, hum, false);
