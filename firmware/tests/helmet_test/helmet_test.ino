@@ -92,7 +92,7 @@ void setup() {
     Serial.printf("[DF]    files on SD card: %d, in folder 01: %d\n", files, f01);
     if (files <= 0) Serial.println("[DF]    CHECK: SD card not read -> FAT32, card pushed in fully");
     else if (f01 <= 0) Serial.println("[DF]    CHECK: no folder 01 -> make folder named 01 with 001.mp3, 002.mp3");
-    df.volume(28);
+    df.volume(18);   // lower volume = less current, fewer resets
     df.playFolder(1, 1);
     Serial.println("[DF]    playing 01/001.mp3 -> blue LED on the module should light, sound from speaker");
   } else Serial.println("[DF]    CHECK: no answer -> VCC 5V, GND, TX to RX2(D16), RX to TX2(D17)");
