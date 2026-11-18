@@ -43,6 +43,7 @@ const char* ZONE_ID       = "Z-A";               // Z-A / Z-B / Z-C
 #define PIN_JOY_Y   39
 #define PIN_JOY_SW  13
 #define PIN_PIR     32
+#define USE_PIR     0      // 1 = PIR motion sensor in use; 0 = ignore it (stuck HIGH), IR alone triggers KEEP OUT
 #define PIN_RELAY   33
 #define LED_GREEN   14
 #define LED_YELLOW  26
@@ -298,7 +299,7 @@ void loop() {
     sound  = readSound();
     loud   = sound > quietSound + 150 && now - tBuzzLast > 400;   // ignore our own buzzer
     nearBy = analogRead(PIN_IR) < 1000;
-    motion = digitalRead(PIN_PIR) == HIGH;
+    motion = USE_PIR && digitalRead(PIN_PIR) == HIGH;
     heatIdx = dht.computeHeatIndex(tempC, hum, false);
 
     // final level = the higher of the AI level and the heat rule, then +1 for noise
