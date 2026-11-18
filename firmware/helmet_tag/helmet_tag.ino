@@ -31,6 +31,7 @@ bool isLis = false;
 
 #define USE_MOTOR  0      // 1 = vibration motor wired (S8050 + diode), 0 = colour + voice only
 #define USE_TOUCH  1      // 1 = touch button wired
+#define SD_FOLDERS 1      // 1 = SD card has folders 01..06 (copy app/audio/*), 0 = loose files played by order
 
 const unsigned long FALL_CANCEL_MS = 10000;   // time the worker has to tap "I'm OK"
 
@@ -234,7 +235,7 @@ void setup() {
   if (hasDf) {
     df.setTimeOut(600);
     df.volume(20);                               // 0..30 (lower = less current, fewer resets)
-    useRoot = df.readFileCountsInFolder(langFolder) <= 0;   // no language folder (or clone chip) -> play by file order
+    useRoot = !SD_FOLDERS;                       // clone chips report folder counts as -1 even when folders exist, so don't auto-detect
   }
   Serial.printf("Accel %s (0x%02X) · DFPlayer %s%s\n", hasMpu ? "OK" : "NOT FOUND", MPU_ADDR,
                 hasDf ? "OK" : "NOT FOUND (check SD card + wiring)", useRoot ? " · playing by file order" : "");
