@@ -218,7 +218,19 @@ def zone_status(zone_id: str, worker_id: str | None = None):
     if w:
         out["lang"] = w["lang"]          # SD folder chosen on the website (1 ar, 2 ur, 3 hi, 4 bn, 5 ne, 6 en)
         out["assigned_zone"] = w["zone_id"]
+    out = dict(out)
+    if demo_fall.pop(zone_id, False):
+        out["demo_fall"] = True          # one-shot: helmet runs its full fall sequence (website "demo fall" button)
     return out
+
+
+demo_fall = {}   # zone_id -> True until a helmet in that zone picks it up
+
+
+@app.post("/demo-fall/{zone_id}")
+def trigger_demo_fall(zone_id: str):
+    demo_fall[zone_id] = True
+    return {"zone_id": zone_id, "queued": True}
 
 
 # 8b. All zones at once (site website / CAD plan)

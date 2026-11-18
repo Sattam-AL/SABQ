@@ -153,6 +153,7 @@ void poll() {
       const char* az = d["assigned_zone"] | (const char*)nullptr;
       if (az && zone != az) { zone = az; Serial.printf("Zone re-assigned -> %s\n", az); }
       setLevel(d["level"] | 0, String((const char*)(d["alert_id"] | "006")));
+      if (d["demo_fall"] | false) { Serial.println("Demo fall from website"); startFall(); }
     }
   } else {
     online = false;
@@ -206,6 +207,22 @@ void onTouch() {
   }
 }
 
+// SOS: hold the touch button 3 s -> same alarm and report as a fall (works even without the accelerometer)
+unsigned long tMpuRetry = 0;
+void checkSos() {
+  static unsigned long heldSince = 0; static bool fired = false;
+  bool held = USE_TOUCH && digitalRead(PIN_TOUCH) == HIGH;
+  if (!held) { heldSince = 0; fired = false; return; }
+  if (!heldSince) heldSince = millis();
+  if (!fired && millis() - heldSince > 3000) {
+    fired = true;
+    Serial.println("SOS - touch held 3 s");
+    fallPendingAt = 0; fallUntil = millis() + 15000;
+    vibrate(5, 250); say("005");
+    postEvent("/fall", "sos");
+  }
+}
+
 bool touched() {               // rising edge of the TTP223 output
   static bool last = false;
   bool now = USE_TOUCH && digitalRead(PIN_TOUCH) == HIGH;
@@ -249,6 +266,12 @@ void loop() {
   if (hasMpu && checkFall()) startFall();
   checkFallTimeout();
   if (touched()) onTouch();
+  checkSos();
+  if (!hasMpu && now - tMpuRetry > 10000) {          // sensor came loose? keep trying to find it again
+    tMpuRetry = now; hasMpu = mpuBegin();
+    if (!hasMpu) { Wire.end(); Wire.begin(22, 21); hasMpu = mpuBegin(); if (!hasMpu) { Wire.end(); Wire.begin(21, 22); } }
+    if (hasMpu) Serial.println("Accel found again");
+  }
 
   if (Serial.available()) {                      // demo / test commands
     char c = Serial.read();

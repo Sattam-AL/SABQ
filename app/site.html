@@ -115,7 +115,7 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
 /* events */
 .ev{font-size:12.5px;padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);margin-bottom:6px;border-inline-start:3px solid var(--line2);line-height:1.5}
 .ev .t{font-family:var(--mono);color:var(--dim);font-size:11.5px;margin-inline-end:6px}
-.ev.fall{border-inline-start-color:var(--high);color:#fecaca}.ev.zone_entry{border-inline-start-color:#fb923c;color:#fed7aa}
+.ev.fall,.ev.sos{border-inline-start-color:var(--high);color:#fecaca}.ev.zone_entry{border-inline-start-color:#fb923c;color:#fed7aa}
 .ev.ack,.ev.fall_cancelled{border-inline-start-color:var(--low);color:#bbf7d0}
 .ev.vitals_alert{border-inline-start-color:#fb7185;color:#fecdd3}.ev.helmet_swap{border-inline-start-color:#f87171;color:#fca5a5;font-weight:600}
 
@@ -130,7 +130,7 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
 @keyframes alarm{50%{filter:brightness(1.25)}}
 #toasts{position:fixed;bottom:70px;right:28px;z-index:35;display:grid;gap:8px;width:min(360px,calc(100% - 36px))}
 .toast{background:var(--panel2);border:1px solid var(--line2);border-inline-start:4px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:tin .35s ease-out}
-.toast.ack,.toast.fall_cancelled{border-inline-start-color:var(--low)}.toast.fall{border-inline-start-color:var(--high)}
+.toast.ack,.toast.fall_cancelled{border-inline-start-color:var(--low)}.toast.fall,.toast.sos{border-inline-start-color:var(--high)}
 @keyframes tin{from{transform:translateY(12px);opacity:0}}
 
 /* profile modal */
@@ -236,6 +236,7 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
         <label>إضافة حرارة للعرض: <b id="coffv" style="color:var(--ink)">0</b>°
           <input type="range" id="coff" min="-10" max="25" step="1" value="0"></label>
         <button class="btn primary" id="csend">إرسال للمحطة والخوذة</button>
+        <button class="btn" id="cfall" type="button">🚨 سقوط تجريبي على خوذة المنطقة</button>
         <div id="cstat" class="cstat"></div>
       </div>
     </div>
@@ -306,7 +307,7 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
 <script>
 const LANGS = {1:"العربية",2:"اردو",3:"हिन्दी",5:"नेपाली",6:"English"};   // 4 = Bengali: no recorded audio yet
 const LEVEL = {0:["منخفض","--low"],1:["متوسط","--med"],2:["عالي","--high"]};
-const EVT = {vitals_alert:"تنبيه علامات حيوية",helmet_swap:"الخوذة لابسها شخص غير صاحبها",fall:"سقوط عامل",fall_cancelled:"العامل بخير – أُلغي البلاغ",ack:"العامل استلم التنبيه",zone_entry:"دخول منطقة خطرة"};
+const EVT = {vitals_alert:"تنبيه علامات حيوية",helmet_swap:"الخوذة لابسها شخص غير صاحبها",fall:"سقوط عامل",sos:"استغاثة من العامل (SOS)",fall_cancelled:"العامل بخير – أُلغي البلاغ",ack:"العامل استلم التنبيه",zone_entry:"دخول منطقة خطرة"};
 const $ = id => document.getElementById(id);
 const svg = $("svg"); const NS = "http://www.w3.org/2000/svg";
 let zoneShapes = {}, zoneIds = [], state = {zones:{},workers:[]};
@@ -481,7 +482,7 @@ async function poll(){
     $("events").innerHTML = ev.length ? ev.map(e=>`<div class="ev ${e.type}"><span class="t">${e.time}</span>${EVT[e.type]||e.type}${e.detail?": "+e.detail:""} · <span dir="ltr">${e.worker_id} ${e.zone_id}</span></div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث بعد</div>';
     const top = ev[0], key = top ? top.time+top.type : "";
     document.querySelectorAll(".pulse").forEach(p=>p.style.display="none");
-    if (top && (top.type==="fall"||top.type==="zone_entry")){
+    if (top && (top.type==="fall"||top.type==="sos"||top.type==="zone_entry")){
       const p = document.querySelector(`#lab-${top.zone_id} .pulse`); if (p) p.style.display="";
     }
     if (lastEv !== null && key && key !== lastEv) newEvent(top);
@@ -510,9 +511,10 @@ function toast(e){
 }
 function newEvent(e){
   toast(e);
-  if (e.type==="fall"){ $("alarmText").innerHTML = `سقوط عامل <span dir="ltr">${e.worker_id}</span> في المنطقة <span dir="ltr">${e.zone_id}</span> · ${e.time}`; $("alarm").hidden = false; }
+  if (e.type==="fall"||e.type==="sos"){ $("alarmText").innerHTML = `${e.type==="sos"?"استغاثة":"سقوط"} عامل <span dir="ltr">${e.worker_id}</span> في المنطقة <span dir="ltr">${e.zone_id}</span> · ${e.time}`; $("alarm").hidden = false; }
   if (e.type==="fall_cancelled") $("alarm").hidden = true;
 }
+$("cfall").onclick = async ()=>{ try{ await fetch(api()+"/demo-fall/"+encodeURIComponent($("czone").value),{method:"POST"}); $("cstat").textContent = "أُرسل السقوط التجريبي — الخوذة تنفّذه خلال 5 ثوانٍ، والعامل عنده 10 ثوانٍ يلمس للإلغاء"; }catch(e){ $("cstat").textContent = "تعذّر الإرسال — تأكد أن الخادم يعمل"; } };
 $("alarmOk").onclick = ()=> $("alarm").hidden = true;
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#seg button").forEach(x=>x.classList.toggle("on", x===b)); $("clevel").value = b.dataset.v;
