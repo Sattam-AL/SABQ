@@ -129,7 +129,7 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
 #alarm .big{font-size:26px}
 #alarm button{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
 @keyframes alarm{50%{filter:brightness(1.25)}}
-#toasts{position:fixed;bottom:70px;right:28px;z-index:35;display:grid;gap:8px;width:min(360px,calc(100% - 36px))}
+#toasts{position:fixed;bottom:90px;left:44px;z-index:35;display:grid;gap:8px;width:min(360px,calc(100% - 36px))}
 .toast{background:var(--panel2);border:1px solid var(--line2);border-inline-start:4px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:tin .35s ease-out}
 .toast.ack,.toast.fall_cancelled{border-inline-start-color:var(--low)}.toast.fall,.toast.sos{border-inline-start-color:var(--high)}
 @keyframes tin{from{transform:translateY(12px);opacity:0}}
@@ -205,6 +205,38 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
 #plan{background:radial-gradient(1100px 600px at 50% 30%,#101d3c,#070d1c)}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){body{overflow:auto;height:auto}main{grid-template-columns:1fr;grid-template-rows:60vh auto}#plan{margin:14px}aside{padding:0 14px 14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---- concept look ---- */
+body{background:radial-gradient(900px 600px at 85% 0%,rgba(124,58,237,.38),transparent 70%),radial-gradient(1000px 700px at 25% 100%,rgba(37,99,235,.22),transparent 70%),linear-gradient(135deg,#17124a,#080d24 70%)}
+header{background:rgba(10,16,38,.85)}
+.kpis{background:transparent;border-bottom:0;padding:14px 20px 4px}
+.kpi{background:rgba(15,22,48,.85);border-color:rgba(143,180,255,.2)}
+.topnav{display:flex;gap:6px;margin-inline-start:14px}
+.topnav button{font:inherit;font-size:14.5px;font-weight:600;padding:9px 16px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.topnav button.on{background:#16213d;color:var(--accent2);box-shadow:inset 0 0 0 1px var(--line2)}
+.topnav button span{font-family:var(--mono);font-size:11px;background:var(--bg);border-radius:6px;padding:1px 6px;margin-inline-start:6px;color:var(--muted)}
+main{grid-template-columns:520px 1fr}
+aside{grid-column:1;grid-row:1;padding:14px 20px 20px 6px}
+#plan{grid-column:2;grid-row:1;margin:14px 20px 20px 14px;border:1.5px solid rgba(143,180,255,.25);border-radius:22px;background:rgba(8,14,34,.75);box-shadow:0 30px 90px rgba(0,0,0,.45),inset 0 0 120px rgba(37,99,235,.12)}
+#plan::before{background-image:linear-gradient(rgba(143,180,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(143,180,255,.06) 1px,transparent 1px);background-size:25px 25px}
+.pane{display:flex;flex-direction:column;gap:10px}
+.feedh{font-size:16px;font-weight:700;color:var(--accent2);display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.feedh span{font-size:12.5px;color:#4ade80;font-weight:600}
+#feed{display:flex;flex-direction:column;gap:10px}
+.lc{position:relative;background:rgba(15,22,48,.88);border:1.5px solid rgba(143,180,255,.22);border-radius:16px;padding:9px 14px;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;align-items:center;animation:tin .35s ease-out}
+.lc .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;grid-row:span 2;font-size:22px}
+.lc b{font-size:16.5px;font-weight:700}.lc span{font-size:13.5px;color:#c7cbe6;line-height:1.5}
+.lc.r{border-color:rgba(239,68,68,.65);background:linear-gradient(90deg,rgba(127,29,29,.35),rgba(15,22,48,.9))}.lc.r .ic{background:rgba(239,68,68,.18)}.lc.r b{color:#fca5a5}
+.lc.y .ic{background:rgba(245,197,24,.15)}.lc.y b{color:#fde68a}
+.lc.g .ic{background:rgba(34,197,94,.15)}.lc.g b{color:#86efac}
+.lc.c .ic{background:rgba(56,189,248,.15)}.lc.c b{color:#7dd3fc}
+.wk{background:rgba(15,22,48,.88);border:1.5px solid rgba(143,180,255,.22);border-radius:16px}
+.wl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wl span{display:flex;align-items:center;gap:7px;font-size:13.5px;padding:5px 12px;border-radius:999px;background:#0b1430;border:1px solid #28395a;cursor:pointer}
+.wl span.bad{border-color:#ef4444;color:#fecaca}.wl i{width:9px;height:9px;border-radius:50%}.wl b{font-family:var(--mono);font-size:12.5px}
+.card{background:rgba(15,22,48,.88);border-color:rgba(143,180,255,.22)}
+@media (max-width:1300px){main{grid-template-columns:420px 1fr}}
+@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:60vh auto}aside{grid-column:1;grid-row:2}#plan{grid-column:1;grid-row:1}}
 </style>
 </head>
 <body>
@@ -213,6 +245,7 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
     <div class="logo"><svg viewBox="0 0 32 32" fill="#1a1300"><path d="M4 22a12 12 0 0 1 24 0v1H4z"/><rect x="2" y="23" width="28" height="3.2" rx="1.6"/><path d="M14.5 9h3v8h-3z" fill="#ffcf4a"/></svg></div>
     <div><h1>سَبْق<span>SABQ</span></h1><div class="sub">مركز السلامة الذكي · مخطط الموقع الحي من أوتوكاد</div></div>
   </div>
+  <nav class="topnav"><button id="nLive" class="on" type="button">المخطط الحي</button><button id="nEng" type="button">يوميات المهندسين<span id="engCount">0</span></button><button id="nCtl" type="button">التحكم والعمال</button></nav>
   <span class="grow"></span>
   <span class="clock" id="clock">--:--:--</span>
   <span id="conn" class="chip">غير متصل</span>
@@ -236,8 +269,12 @@ select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);borde
     <div class="hint" id="hint" hidden>المناطق تُقرأ من طبقات المخطط: ZONE_A ← Z-A ، ZONE_B ← Z-B ، ZONE_C ← Z-C</div>
   </section>
   <aside>
-    <div class="tabs"><button id="tMon" class="on" type="button">المراقبة الحية</button><button id="tEng" type="button">يوميات المهندسين<span id="engCount">0</span></button></div>
-    <div id="paneMon" style="display:contents">
+    <div id="paneLive" class="pane">
+      <div class="feedh">أحداث وتحليل لحظي <span>● مباشر</span></div>
+      <div id="feed"></div>
+      <div class="card wk"><div class="feedh" style="padding:0">العمال ولغة التنبيه <span id="wkn"></span></div><div id="wchips" class="wl"></div></div>
+    </div>
+    <div id="paneMon" hidden style="display:none;flex-direction:column;gap:14px">
     <div class="card"><h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></i>المناطق<em>تتحدث كل 3 ثوانٍ</em></h2><div id="zones"></div></div>
     <div class="card">
       <h2><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></i>التحكم في المحطة والخوذة</h2>
@@ -359,8 +396,8 @@ function drawDxf(text){
                 SITE_BOUNDARY:"#8ea3cc", FACILITY:"#8aa0cc"};
     if (L==="STATION" && e.type==="CIRCLE" && (!stationXY || e.radius > stationXY[2])) stationXY = [e.center.x, -e.center.y, e.radius];
     const stroke = z ? "#cbd5e1" : (LC[L] || css("--cad"));
-    const wgt = z ? 1.6 : L==="WALL" ? 1.5 : L==="GRID"||L==="FURN" ? .7 : 1;
-    const base = {fill:"none", stroke, "stroke-width": wgt*sw, "vector-effect":"non-scaling-stroke"};
+    const wgt = z ? 3 : L==="WALL" ? 2.4 : L==="COLUMN" ? 1.8 : L==="GRID"||L==="FURN" ? .9 : 1.4;
+    const base = {fill:"none", stroke, "stroke-width": wgt*.75, "vector-effect":"non-scaling-stroke"};
     let shape = null, parent = z ? gZ : gC;
     if ((e.type==="LWPOLYLINE"||e.type==="POLYLINE") && e.vertices){
       const pts = e.vertices.map(v=>`${v.x},${-v.y}`).join(" ");
@@ -385,7 +422,7 @@ function drawDxf(text){
     }
   }
   zoneIds = Object.keys(zoneShapes).sort();
-  for (const z of zoneIds) for (const sh of zoneShapes[z]){ const c = sh.cloneNode(); c.setAttribute("fill","none"); c.setAttribute("stroke-width", 4*sw); c.setAttribute("opacity",.6); c.setAttribute("filter","url(#zglow)"); c.classList.add("zg-"+z); gZ.insertBefore(c, gZ.firstChild); }
+  for (const z of zoneIds) for (const sh of zoneShapes[z]){ const c = sh.cloneNode(); c.setAttribute("fill","none"); c.setAttribute("stroke-width", 7); c.setAttribute("vector-effect","non-scaling-stroke"); c.setAttribute("opacity",.7); c.setAttribute("filter","url(#zglow)"); c.classList.add("zg-"+z); gZ.insertBefore(c, gZ.firstChild); }
   // live labels at each zone centre
   for (const z of zoneIds){
     const b = zoneShapes[z][0].getBBox();
@@ -420,21 +457,21 @@ function drawOverlay(){
   // links helmet -> station
   if (stationXY) for (const {w,p} of W){
     const f = recentFall[w.worker_id];
-    el("line",{x1:p[0],y1:p[1],x2:stationXY[0],y2:stationXY[1],stroke:f?"#ef4444":"#38bdf8","stroke-width":1.4*sw,"stroke-dasharray":`${fs*.45} ${fs*.35}`,opacity:.65,"vector-effect":"non-scaling-stroke"},g);
+    el("line",{x1:p[0],y1:p[1],x2:stationXY[0],y2:stationXY[1],stroke:f?"#ef4444":"#38bdf8","stroke-width":1.6,"stroke-dasharray":`${fs*.45} ${fs*.35}`,opacity:.65,"vector-effect":"non-scaling-stroke"},g);
   }
   // station with radio rings
   if (stationXY){
     const [x,y] = stationXY;
-    for (const k of [1,2,3]) el("circle",{cx:x,cy:y,r:fs*1.2*k,fill:"none",stroke:"#38bdf8","stroke-width":1.2*sw,opacity:(.75-k*.2).toFixed(2),"vector-effect":"non-scaling-stroke",class:"ring r"+k},g);
-    el("circle",{cx:x,cy:y,r:fs*.7,fill:"#38bdf8",stroke:"#e0f2fe","stroke-width":1.5*sw,"vector-effect":"non-scaling-stroke"},g);
+    for (const k of [1,2,3]) el("circle",{cx:x,cy:y,r:fs*1.2*k,fill:"none",stroke:"#38bdf8","stroke-width":1.5,opacity:(.75-k*.2).toFixed(2),"vector-effect":"non-scaling-stroke",class:"ring r"+k},g);
+    el("circle",{cx:x,cy:y,r:fs*.7,fill:"#38bdf8",stroke:"#e0f2fe","stroke-width":2,"vector-effect":"non-scaling-stroke"},g);
   }
   // helmets
   for (const {w,p} of W){
     const s = (state.zones||{})[w.zone_id]||{}, lv = s.level, f = recentFall[w.worker_id];
     const col = f ? "#ef4444" : lv===2 ? "#f87171" : lv===1 ? "#fbbf24" : lv===0 ? "#4ade80" : "#38bdf8";
     const gg = el("g",{transform:`translate(${p[0]},${p[1]})`,style:"cursor:pointer"},g);
-    if (f) for (const k of [1,2,3]) el("circle",{r:fs*.75*k,fill:"none",stroke:"#ef4444","stroke-width":2*sw,"vector-effect":"non-scaling-stroke",class:"fallring f"+k},gg);
-    el("circle",{r:fs*.55,fill:col,stroke:"#fff","stroke-width":1.6*sw,"vector-effect":"non-scaling-stroke"},gg);
+    if (f) for (const k of [1,2,3]) el("circle",{r:fs*.75*k,fill:"none",stroke:"#ef4444","stroke-width":2.2,"vector-effect":"non-scaling-stroke",class:"fallring f"+k},gg);
+    el("circle",{r:fs*.55,fill:col,stroke:"#fff","stroke-width":2,"vector-effect":"non-scaling-stroke"},gg);
     const t = el("text",{x:fs*.85,y:fs*.28,"font-size":fs*.72,"font-weight":700,fill:"#fff","font-family":"Segoe UI,Arial",direction:"ltr",stroke:"rgba(8,14,34,.85)","stroke-width":fs*.18,"paint-order":"stroke"},gg);
     t.textContent = `${w.worker_id} · ${(LANG_CODE[w.lang]||"").toUpperCase()}`;
     gg.onclick = ()=>openProfile(w.worker_id);
@@ -445,7 +482,7 @@ function drawOverlay(){
   for (const e of (typeof engs!=="undefined" ? engs : [])){
     const i = (perE[e.zone_id] = (perE[e.zone_id]||0)+1)-1, p = spot(e.zone_id, i, 3.3); if (!p) continue;
     const gg = el("g",{transform:`translate(${p[0]},${p[1]})`,style:"cursor:pointer"},g);
-    el("rect",{x:-fs*.5,y:-fs*.5,width:fs,height:fs,fill:"#f5c518",stroke:"#1a1300","stroke-width":1.2*sw,transform:"rotate(45)","vector-effect":"non-scaling-stroke"},gg);
+    el("rect",{x:-fs*.5,y:-fs*.5,width:fs,height:fs,fill:"#f5c518",stroke:"#1a1300","stroke-width":1.5,transform:"rotate(45)","vector-effect":"non-scaling-stroke"},gg);
     const t = el("text",{x:-fs*.95,y:fs*.28,"text-anchor":"start",direction:"rtl","font-size":fs*.66,"font-weight":700,fill:"#fde68a","font-family":"Segoe UI,Tahoma",stroke:"rgba(8,14,34,.85)","stroke-width":fs*.16,"paint-order":"stroke"},gg);
     const FL = {"الأرضي":"G","الدور الأول":"L1","الدور الثاني":"L2","الدور الثالث":"L3","السطح":"RF"};
     t.textContent = `م. ${e.name.replace(/^م\.\s*/,"").split(" ")[0]} \u200E${FL[e.floor]||e.floor}\u200E`;
@@ -460,6 +497,38 @@ function drawOverlay(){
     return `<div class="ins" title="${why}"><i style="background:${c}"></i><b dir="ltr">${z}</b><span style="color:${c};font-weight:700">${lv===undefined?"—":LEVEL[lv][0]+" "+Math.round(s.risk_score)}</span><em>${s.temperature!=null?`\u200E${Math.round(s.temperature)}°\u200E`:""}</em><small>👷${nW} ◆${nE}</small></div>`;
   }).join("");
   const box = $("insights"); if (box) box.innerHTML = `<div class="insh">تحليل سَبْق اللحظي</div>${rows}`;
+  renderFeed();
+}
+
+const LANG_NATIVE = {1:"عربي",2:"اردو",3:"हिन्दी",4:"বাংলা",5:"नेपाली",6:"English"};
+function card(cls, ic, title, text){ return `<div class="lc ${cls}"><div class="ic">${ic}</div><b>${title}</b><span>${text}</span></div>`; }
+function renderFeed(){
+  const Z = state.zones||{}, out = [];
+  const st = zoneIds.map(z=>[z,Z[z]||{}]).find(([,s])=>s.temperature!=null);
+  if (st){ const s = st[1];
+    out.push(card("c","📡",`محطة سَبْق · <span dir="ltr">${st[0]}</span>`,
+      [`<span dir="ltr">${s.temperature.toFixed(1)}°C</span>`, s.humidity!=null?`رطوبة ${Math.round(s.humidity)}%`:"", s.wind_speed!=null?`رياح ${Math.round(s.wind_speed)} كم/س`:"", s.loud?"ضوضاء عالية":"", s.near?"اقتراب من الخطر":"", s.motion?"حركة":""].filter(Boolean).join(" · "))); }
+  const recent = lastEvents.slice(0,6);
+  for (const e of recent.filter(e=>e.type==="fall"||e.type==="sos").slice(0,1))
+    out.push(card("r","🚨",`${e.type==="sos"?"استغاثة":"سقوط"} العامل <span dir="ltr">${e.worker_id}</span>`,`في <span dir="ltr">${e.zone_id}</span> · ${e.time} · الخوذة أرسلت التنبيه والمشرف عرف المكان`));
+  for (const z of zoneIds){ const s = Z[z]||{}, lv = s.level; if (lv===undefined) continue;
+    const nW = (state.workers||[]).filter(w=>w.zone_id===z).length, nE = (typeof engs!=="undefined"?engs:[]).filter(e=>e.zone_id===z).length;
+    const why = lv===2 ? "تنبيه خطر وصل لكل عمال المنطقة" : lv===1 ? "تنبيه وقائي للعمال" : "العمل طبيعي";
+    out.push(card(["g","y","r"][lv], ["✅","⚠️","🔥"][lv], `<span dir="ltr">${z}</span> · ${LEVEL[lv][0]} ${Math.round(s.risk_score)}`,
+      `${why} · 👷 ${nW} عمال · ◆ ${nE} مهندس${s.source==="website"?" · مستوى يدوي":""}`)); }
+  const ack = recent.find(e=>e.type==="ack"||e.type==="fall_cancelled");
+  if (ack){ const w=(state.workers||[]).find(x=>x.worker_id===ack.worker_id);
+    out.push(card("g","🗣️",`<span dir="ltr">${ack.worker_id}</span> ${ack.type==="ack"?"استلم التنبيه":"ألغى تنبيه السقوط"}`,`${w?`تنبيه صوتي بلغة <b>${LANG_NATIVE[w.lang]||""}</b> · `:""}${ack.time}`)); }
+  const E = typeof engs!=="undefined" ? engs : [];
+  if (E.length){ const all=E.flatMap(e=>e.tasks), d=all.filter(t=>t.done).length;
+    const busy = E.find(e=>zoneLv(e.zone_id)===2) || E[0];
+    out.push(card("y","👷",`${busy.name} · ${busy.floor}`,`${busy.activity||""} · مهام الموقع ${d} من ${all.length}`)); }
+  $("feed").innerHTML = out.join("") || '<div class="note2">بانتظار أول قراءة من المحطة…</div>';
+  const fallW = new Set(recent.filter(e=>e.type==="fall"||e.type==="sos").map(e=>e.worker_id));
+  $("wchips").innerHTML = (state.workers||[]).map(w=>{ const lv=(Z[w.zone_id]||{}).level, c = fallW.has(w.worker_id)?"#ef4444":lv===2?"#f87171":lv===1?"#fbbf24":lv===0?"#4ade80":"#38bdf8";
+    return `<span class="${fallW.has(w.worker_id)?"bad":""}" data-p="${w.worker_id}"><i style="background:${c}"></i><b dir="ltr">${w.worker_id}</b>${LANG_NATIVE[w.lang]||""}</span>`; }).join("");
+  document.querySelectorAll("#wchips span").forEach(x=>x.onclick=()=>openProfile(x.dataset.p));
+  $("wkn").textContent = `${(state.workers||[]).length} متصل`;
 }
 const LANG_CODE = {1:"ar",2:"ur",3:"hi",4:"bn",5:"ne",6:"en"};
 
@@ -616,12 +685,12 @@ document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{
 let engs = [], engOpen = null;
 const FLOORS = ["الأرضي","الدور الأول","الدور الثاني","الدور الثالث"];
 const initials = n => (n||"").replace(/^م\.\s*/,"").trim().charAt(0);
-function showTab(eng){
-  $("tMon").classList.toggle("on",!eng); $("tEng").classList.toggle("on",eng);
-  $("paneMon").style.display = eng ? "none" : "contents";
-  $("paneEng").hidden = !eng; $("paneEng").style.display = eng ? "flex" : "none";
+function showTab(t){
+  const P = {live:"paneLive", eng:"paneEng", ctl:"paneMon"}, N = {live:"nLive", eng:"nEng", ctl:"nCtl"};
+  for (const k in P){ const on = k===t; $(P[k]).hidden = !on; $(P[k]).style.display = on ? "flex" : "none"; $(N[k]).classList.toggle("on", on); }
+  try{ localStorage.setItem("sabqTab", t); }catch(e){}
 }
-$("tMon").onclick = ()=>showTab(false); $("tEng").onclick = ()=>showTab(true);
+$("nLive").onclick = ()=>showTab("live"); $("nEng").onclick = ()=>showTab("eng"); $("nCtl").onclick = ()=>showTab("ctl");
 async function pollEng(){
   try{ engs = await (await fetch(api()+"/engineers")).json(); }catch(e){ return; }
   renderEng(); if (engOpen) renderEngModal();
@@ -672,6 +741,7 @@ $("mtadd").onclick = async ()=>{ const t=$("mtask").value.trim(); if(!t||!engOpe
 $("eadd").onclick = async ()=>{ const id=$("eid").value.trim(), nm=$("ename").value.trim(); if(!id||!nm) return;
   try{ await postJ("/engineer",{eng_id:id,name:nm,discipline:$("edisc").value.trim()||"مدني",zone_id:$("ezone").value,floor:$("efloor").value,activity:$("eact").value.trim(),tasks:[]}); }catch(x){} pollEng(); };
 pollEng(); setInterval(pollEng, 4000);
+try{ showTab(localStorage.getItem("sabqTab")||"live"); }catch(e){ showTab("live"); }
 setInterval(()=>{ $("clock").textContent = new Date().toLocaleTimeString("en-GB"); }, 1000);
 $("dxf").onchange = e => { const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ drawDxf(rd.result); $("planName").textContent = f.name; }catch(err){ $("hint").textContent="تعذّر قراءة الملف. احفظه من أوتوكاد بصيغة DXF (ASCII)."; } }; rd.readAsText(f); };
 try{ const saved = localStorage.getItem("sabq-api"); if (saved) $("api").value = saved; }catch(e){}
