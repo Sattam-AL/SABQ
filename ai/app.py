@@ -201,7 +201,9 @@ def zone_view(zone_id: str):
         base = live or {}
         return {**base, "zone_id": zone_id, "level": lvl, "risk_level": ["low", "medium", "high"][lvl],
                 "alert_id": {0: "001", 1: "002", 2: "003"}[lvl],
-                "risk_score": base.get("risk_score", [15, 50, 85][lvl]), "source": "website",
+                # keep the station score only if it agrees with the forced level, so "HIGH 30" never shows
+                "risk_score": base["risk_score"] if base.get("level") == lvl and "risk_score" in base else [15, 50, 85][lvl],
+                "source": "website",
                 "time": datetime.now().strftime("%H:%M:%S")}
     return dict(live) if live else None
 
