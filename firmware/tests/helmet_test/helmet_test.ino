@@ -52,33 +52,47 @@ void setup() {
   }
   rgb(0, 0, 0);
 
-  // 2) I2C + MPU6050
-  Wire.begin(21, 22);
-  Serial.println("[I2C]   scanning D21/D22 ...");
-  int found = 0;
-  for (uint8_t a = 1; a < 127; a++) if (ping(a)) { Serial.printf("[I2C]   found 0x%02X\n", a); found++; }
-  if (!found) Serial.println("[I2C]   CHECK: nothing found -> MPU VCC 3.3V, GND, SDA D21, SCL D22");
-  hasMpu = ping(MPU_ADDR) || ping(0x69);
+  // 2) I2C + MPU6050  (tries SDA D21/SCL D22, then the wires swapped)
+  int sda = 21, scl = 22;
+  for (int pass = 0; pass < 2 && !hasMpu; pass++) {
+    if (pass == 1) { Wire.end(); sda = 22; scl = 21; }
+    Wire.begin(sda, scl);
+    Serial.printf("[I2C]   scanning SDA D%d / SCL D%d ...\n", sda, scl);
+    for (uint8_t a = 1; a < 127; a++) if (ping(a)) Serial.printf("[I2C]   found 0x%02X\n", a);
+    hasMpu = ping(MPU_ADDR);
+  }
   if (hasMpu) {
     Wire.beginTransmission(MPU_ADDR); Wire.write(0x6B); Wire.write(0x00); Wire.endTransmission();   // wake
     Wire.beginTransmission(MPU_ADDR); Wire.write(0x1C); Wire.write(0x10); Wire.endTransmission();   // +-8 g
-    Serial.println("[MPU]   OK (0x68) -> lying still should read about 1.00 g");
-  } else Serial.println("[MPU]   CHECK: not found at 0x68");
+    if (sda == 22) Serial.println("[MPU]   OK but SDA/SCL are SWAPPED -> swap the 2 wires (SDA to D21, SCL to D22)");
+    else           Serial.println("[MPU]   OK (0x68) -> lying still should read about 1.00 g");
+  } else Serial.println("[MPU]   CHECK: not found -> MPU LED on? VCC 3.3V, GND, SDA D21, SCL D22");
 
   // 3) Touch
   pinMode(PIN_TOUCH, INPUT_PULLDOWN);
   Serial.println("[TOUCH] tap the pad -> TOUCH = YES");
 
-  // 4) DFPlayer
-  dfSerial.begin(9600, SERIAL_8N1, DF_RX, DF_TX);
-  delay(1200);
-  hasDf = df.begin(dfSerial);
-  if (!hasDf) { delay(500); hasDf = df.begin(dfSerial, true, false); }   // black clones need no-ACK mode
+  // 4) DFPlayer  (real handshake; tries TX/RX normal, then swapped)
+  int rxPin = DF_RX, txPin = DF_TX;
+  for (int pass = 0; pass < 2 && !hasDf; pass++) {
+    if (pass == 1) { dfSerial.end(); rxPin = DF_TX; txPin = DF_RX; }
+    dfSerial.begin(9600, SERIAL_8N1, rxPin, txPin);
+    delay(1500);
+    hasDf = df.begin(dfSerial, true, true);      // true handshake: only OK if the module answers
+  }
   if (hasDf) {
-    df.volume(25);
-    Serial.println("[DF]    OK -> playing folder 01 / 001.mp3 now");
+    if (rxPin != DF_RX) Serial.println("[DF]    OK but RX/TX are SWAPPED -> swap the 2 wires (DF TX to RX2, DF RX to TX2)");
+    else                Serial.println("[DF]    OK (module answers)");
+    delay(200);
+    int files = df.readFileCounts();
+    int f01   = df.readFileCountsInFolder(1);
+    Serial.printf("[DF]    files on SD card: %d, in folder 01: %d\n", files, f01);
+    if (files <= 0) Serial.println("[DF]    CHECK: SD card not read -> FAT32, card pushed in fully");
+    else if (f01 <= 0) Serial.println("[DF]    CHECK: no folder 01 -> make folder named 01 with 001.mp3, 002.mp3");
+    df.volume(28);
     df.playFolder(1, 1);
-  } else Serial.println("[DF]    CHECK: not found -> TX D16, RX D17 (1k), VCC 5V, GND, SD card in");
+    Serial.println("[DF]    playing 01/001.mp3 -> blue LED on the module should light, sound from speaker");
+  } else Serial.println("[DF]    CHECK: no answer -> VCC 5V, GND, TX to RX2(D16), RX to TX2(D17)");
 
   line();
   Serial.println("LIVE every 0.5 s. Try: tap the pad (plays next sound), shake or drop softly (FALL)");
