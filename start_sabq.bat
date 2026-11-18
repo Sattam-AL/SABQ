@@ -24,7 +24,7 @@ if errorlevel 1 (
 echo [2/3] Preparing the risk model on this PC...
 python train_model.py >nul 2>&1
 echo [3/3] Server is starting. Put this address in station.ino as API_BASE:
-for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do echo        http://%%a:8000
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do for /f "tokens=*" %%b in ("%%a") do echo        http://%%b:8000
 echo.
 echo Opening the live site plan...
 start "" "%~dp0app\site.html"
