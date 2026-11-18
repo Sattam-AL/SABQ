@@ -457,7 +457,7 @@ function drawOverlay(){
     const nW = (state.workers||[]).filter(w=>w.zone_id===z).length, nE = (typeof engs!=="undefined"?engs:[]).filter(e=>e.zone_id===z).length;
     const why = lv===undefined ? "بانتظار المحطة" : [s.temperature!=null?`حرارة ${Math.round(s.temperature)}°`:"", s.wind_speed!=null?`رياح ${Math.round(s.wind_speed)}`:"", s.loud?"ضوضاء":"", s.near?"اقتراب":""].filter(Boolean).join(" · ");
     const c = lv===undefined ? "var(--none)" : `var(${LEVEL[lv][1]})`;
-    return `<div class="ins"><i style="background:${c}"></i><b dir="ltr">${z}</b><span style="color:${c};font-weight:700">${lv===undefined?"—":LEVEL[lv][0]+" "+Math.round(s.risk_score)}</span><em>${why}</em><small>👷 ${nW} · ◆ ${nE}</small></div>`;
+    return `<div class="ins" title="${why}"><i style="background:${c}"></i><b dir="ltr">${z}</b><span style="color:${c};font-weight:700">${lv===undefined?"—":LEVEL[lv][0]+" "+Math.round(s.risk_score)}</span><em>${s.temperature!=null?`\u200E${Math.round(s.temperature)}°\u200E`:""}</em><small>👷${nW} ◆${nE}</small></div>`;
   }).join("");
   const box = $("insights"); if (box) box.innerHTML = `<div class="insh">تحليل سَبْق اللحظي</div>${rows}`;
 }
