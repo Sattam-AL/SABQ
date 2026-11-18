@@ -91,8 +91,9 @@ void setup() {
     int files = df.readFileCounts();
     int f01   = df.readFileCountsInFolder(1);
     Serial.printf("[DF]    files on SD card: %d, in folder 01: %d\n", files, f01);
-    if (files <= 0) Serial.println("[DF]    CHECK: SD card not read -> FAT32, card pushed in fully");
-    else if (f01 <= 0) { useRoot = true; Serial.println("[DF]    no folder 01 found -> playing files by order instead (play 1, 2, 3...)"); }
+    useRoot = (f01 <= 0);   // clone chips often answer -1 here even when the card works -> play by file order
+    if (files <= 0) Serial.println("[DF]    file count not reported (normal on some chips) -> trying to play anyway");
+    else if (useRoot) Serial.println("[DF]    no folder 01 found -> playing files by order instead (play 1, 2, 3...)");
     df.volume(18);   // lower volume = less current, fewer resets
     if (useRoot) df.play(1); else df.playFolder(1, 1);
     Serial.println("[DF]    playing 01/001.mp3 -> blue LED on the module should light, sound from speaker");
