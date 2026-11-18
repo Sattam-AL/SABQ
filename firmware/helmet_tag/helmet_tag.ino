@@ -111,6 +111,7 @@ bool checkFall() {
 // ---------------------------------------------------------------- network
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
+  WiFi.mode(WIFI_STA);
   WiFi.setTxPower(WIFI_POWER_8_5dBm);   // lower Wi-Fi peak current (power bank)
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(250);
