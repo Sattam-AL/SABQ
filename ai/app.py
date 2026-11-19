@@ -272,10 +272,18 @@ class FallEvent(BaseModel):
     type: str = "fall"
 
 
+fall_alerts = {}   # zone -> active fall/SOS alert, shown on that zone's station for 20 s
+
+
 @app.post("/fall")
 def report_fall(e: FallEvent):
     ev = {**e.model_dump(), "time": datetime.now().strftime("%H:%M:%S")}
     events.append(ev)
+    if e.type in ("fall", "sos"):
+        fall_alerts[e.zone_id] = {"type": e.type, "worker_id": e.worker_id, "id": len(events),
+                                  "until": datetime.now().timestamp() + 20}
+    elif e.type in ("ack", "fall_cancelled"):
+        fall_alerts.pop(e.zone_id, None)
     return {"message": "received", **ev}
 
 
@@ -314,8 +322,12 @@ def set_command(c: Command):
 
 @app.get("/command/{zone_id}")
 def get_command(zone_id: str):
-    return commands.get(zone_id, {"zone_id": zone_id, "demo": False, "offset": 0.0,
-                                  "relay": "auto", "message": "", "seq": 0})
+    cmd = dict(commands.get(zone_id, {"zone_id": zone_id, "demo": False, "offset": 0.0,
+                                      "relay": "auto", "message": "", "seq": 0}))
+    a = fall_alerts.get(zone_id)
+    cmd["alert"] = ({k: a[k] for k in ("type", "worker_id", "id")}
+                    if a and a["until"] > datetime.now().timestamp() else None)
+    return cmd
 
 
 @app.get("/events")
