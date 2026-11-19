@@ -29,6 +29,7 @@ header .grow{flex:1}
 .chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#2a1d05;color:#fcd34d;border:1px solid #4a3608}
 .chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .chip.on{background:#062b1f;color:#4ade80;border-color:#0d4a33}
+#voiceBtn.on{background:#062b1f;color:#4ade80;border-color:#0d4a33}
 .chip.on::before{animation:live 1.6s infinite}
 @keyframes live{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}100%{box-shadow:0 0 0 9px rgba(74,222,128,0)}}
 .btn{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13.5px;font-weight:500;transition:.15s}
@@ -249,6 +250,7 @@ aside{grid-column:1;grid-row:1;padding:14px 20px 20px 6px}
   <span class="grow"></span>
   <span class="clock" id="clock">--:--:--</span>
   <span id="conn" class="chip">غير متصل</span>
+  <button class="btn" id="voiceBtn" type="button" title="ينطق التنبيهات بالعربي من سماعة الكمبيوتر">🔇 تشغيل التنبيه الصوتي</button>
   <div class="apibox"><small>الخادم</small><input type="text" id="api" value="http://localhost:8000" aria-label="عنوان API"></div>
   <label class="btn" for="dxf">فتح مخطط أوتوكاد (DXF)</label>
   <input type="file" id="dxf" accept=".dxf" hidden>
@@ -637,7 +639,7 @@ let lastEv = null;
 async function poll(){
   try{
     const r = await fetch(api()+"/status-all"); if(!r.ok) throw 0;
-    state = await r.json(); $("conn").textContent="متصل"; $("conn").className="chip on";
+    state = await r.json(); $("conn").textContent="متصل"; $("conn").className="chip on"; announceLevels();
     const ev = await (await fetch(api()+"/events?limit=6")).json();
     try{ lastEvents = await (await fetch(api()+"/events?limit=40")).json(); }catch(e){}
     $("events").innerHTML = ev.length ? ev.map(e=>`<div class="ev ${e.type}"><span class="t">${e.time}</span>${EVT[e.type]||e.type}${e.detail?": "+e.detail:""} · <span dir="ltr">${e.worker_id} ${e.zone_id}</span></div>`).join("") : '<div class="ev" style="color:var(--muted)">لا أحداث بعد</div>';
@@ -670,8 +672,58 @@ function toast(e){
   d.innerHTML=`<b>${EVT[e.type]||e.type}</b><br><span style="color:var(--muted)" dir="ltr">${e.worker_id||""} · ${e.zone_id||""} · ${e.time||""}</span>`;
   $("toasts").prepend(d); setTimeout(()=>d.remove(), 7000);
 }
+// ---------- spoken alerts on the supervisor's computer (Web Speech API, Arabic voice) ----------
+let voiceOn = false; try{ voiceOn = localStorage.getItem("sabqVoice")==="1"; }catch(e){}
+const AR_ZONE = {A:"أ",B:"ب",C:"ج",D:"د"};
+const zoneName = z => "المنطقة " + (AR_ZONE[String(z||"").slice(-1)] || z || "");
+const workerName = w => { const n = String(w||"").replace(/\D/g,""); return n ? "العامل رقم " + parseInt(n,10) : "عامل"; };
+function arVoice(){ const v = speechSynthesis.getVoices(); return v.find(x=>/^ar/i.test(x.lang) && /online|natural/i.test(x.name)) || v.find(x=>/^ar/i.test(x.lang)) || null; }
+let actx = null;
+function siren(){
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain();
+    o.type="square"; o.connect(g); g.connect(actx.destination); g.gain.value=.08; const t=actx.currentTime;
+    for(let i=0;i<6;i++){ o.frequency.setValueAtTime(i%2?660:880, t+i*.18); } o.start(t); o.stop(t+1.1); }catch(e){}
+}
+function speak(text, urgent){
+  if(!voiceOn || !("speechSynthesis" in window)) return;
+  if(urgent){ speechSynthesis.cancel(); siren(); }
+  const u = new SpeechSynthesisUtterance(text); u.lang = "ar-SA"; u.rate = .95; u.volume = 1;
+  const v = arVoice(); if(v) u.voice = v;
+  setTimeout(()=>speechSynthesis.speak(u), urgent ? 1150 : 0);
+}
+function announce(e){
+  const W = workerName(e.worker_id), Z = zoneName(e.zone_id);
+  const msg = {
+    fall: `تنبيه! سقوط ${W} في ${Z}. توجّهوا إليه فوراً`,
+    sos: `استغاثة! ${W} يطلب المساعدة في ${Z}`,
+    zone_entry: `تحذير! دخول منطقة خطرة في ${Z}`,
+    ack: `${W} استلم التنبيه`,
+    fall_cancelled: `${W} بخير، أُلغي بلاغ السقوط`,
+    helmet_swap: `تنبيه! الخوذة يلبسها شخص غير صاحبها في ${Z}`,
+    vitals_alert: `تنبيه صحي: ${W} في ${Z} يحتاج متابعة`
+  }[e.type];
+  if (msg) speak(msg, e.type==="fall"||e.type==="sos");
+}
+const lastLv = {}; let lvPrimed = false;
+function announceLevels(){
+  const first = !lvPrimed; lvPrimed = true;
+  Object.entries(state.zones||{}).forEach(([z,s])=>{
+    if (s.level===undefined) return;
+    const prev = first ? undefined : (lastLv[z] ?? 0); lastLv[z] = s.level;
+    if (prev===undefined || s.level<=prev) { if (prev!==undefined && s.level===0 && prev>0) speak(`${zoneName(z)} عادت آمنة`); return; }
+    const t = s.temperature!=null ? `، الحرارة ${Math.round(s.temperature)} درجة` : "";
+    speak(s.level===2 ? `خطر عالٍ في ${zoneName(z)}${t}` : `تنبيه متوسط في ${zoneName(z)}${t}`, s.level===2);
+  });
+}
+function voiceUi(){ const b=$("voiceBtn"); b.textContent = voiceOn ? "🔊 التنبيه الصوتي يعمل" : "🔇 تشغيل التنبيه الصوتي"; b.classList.toggle("on", voiceOn); }
+$("voiceBtn").onclick = ()=>{ voiceOn = !voiceOn; try{ localStorage.setItem("sabqVoice", voiceOn?"1":"0"); }catch(e){} voiceUi();
+  if (voiceOn) speak("تم تشغيل التنبيه الصوتي لنظام سَبْق"); else speechSynthesis.cancel(); };
+voiceUi(); if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = ()=>{};
+// browsers allow speech only after one click on the page: the first click anywhere unlocks it
+document.addEventListener("click", ()=>{ try{ speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); actx = actx || new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }, {once:true});
+
 function newEvent(e){
-  toast(e);
+  toast(e); announce(e);
   if (e.type==="fall"||e.type==="sos"){ $("alarmText").innerHTML = `${e.type==="sos"?"استغاثة":"سقوط"} عامل <span dir="ltr">${e.worker_id}</span> في المنطقة <span dir="ltr">${e.zone_id}</span> · ${e.time}`; $("alarm").hidden = false; }
   if (e.type==="fall_cancelled") $("alarm").hidden = true;
 }
