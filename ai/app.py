@@ -3,7 +3,9 @@ Run: python -m uvicorn app:app --host 0.0.0.0 --port 8000
 Docs: http://localhost:8000/docs
 """
 
+import json
 import time
+from pathlib import Path
 from datetime import datetime
 from typing import List, Literal
 
@@ -216,6 +218,9 @@ def zone_status(zone_id: str, worker_id: str | None = None):
             raise HTTPException(status_code=404, detail="Unknown zone")
         # no station yet: helmets start safe until the station or the website sets a level
         out = {"zone_id": zone_id, "level": 0, "risk_level": "low", "alert_id": "001", "source": "default"}
+    if worker_id and worker_id not in workers:      # a new helmet shows up by itself (no manual add needed)
+        workers[worker_id] = {"worker_id": worker_id, "name": "", "zone_id": zone_id, "lang": 1}
+        save_workers()
     w = workers.get(worker_id) if worker_id else None
     if w:
         out["lang"] = w["lang"]          # SD folder chosen on the website (1 ar, 2 ur, 3 hi, 4 bn, 5 ne, 6 en)
@@ -251,12 +256,26 @@ class Worker(BaseModel):
     lang: int = Field(1, ge=1, le=6)
 
 
-workers = {}
+WORKERS_FILE = Path(__file__).with_name("workers.json")   # kept across server restarts
+
+
+def save_workers():
+    try:
+        WORKERS_FILE.write_text(json.dumps(workers, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+
+
+try:
+    workers = json.loads(WORKERS_FILE.read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    workers = {}
 
 
 @app.post("/worker")
 def save_worker(w: Worker):
     workers[w.worker_id] = w.model_dump()
+    save_workers()
     return workers[w.worker_id]
 
 

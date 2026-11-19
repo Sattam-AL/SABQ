@@ -14,3 +14,4 @@ dist/
 build/
 # os
 .DS_Store
+ai/workers.json
