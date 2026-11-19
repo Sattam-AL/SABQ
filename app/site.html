@@ -731,6 +731,7 @@ $("cfall").onclick = async ()=>{ try{ await fetch(api()+"/demo-fall/"+encodeURIC
 $("alarmOk").onclick = ()=> $("alarm").hidden = true;
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#seg button").forEach(x=>x.classList.toggle("on", x===b)); $("clevel").value = b.dataset.v;
+  $("csend").click();   // a level button applies at once (station + helmet), no extra "send" needed
 });
 
 // ---------- engineers' daily log ----------
