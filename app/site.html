@@ -692,7 +692,7 @@ function showTab(t){
 }
 $("nLive").onclick = ()=>showTab("live"); $("nEng").onclick = ()=>showTab("eng"); $("nCtl").onclick = ()=>showTab("ctl");
 async function pollEng(){
-  try{ engs = await (await fetch(api()+"/engineers")).json(); }catch(e){ return; }
+  try{ const r = await fetch(api()+"/engineers"); engs = r.ok ? await r.json() : []; }catch(e){ engs = []; } if(!Array.isArray(engs)) engs = [];
   renderEng(); if (engOpen) renderEngModal();
 }
 function zoneLv(z){ const s=(state.zones||{})[z]; return s&&s.level!==undefined ? s.level : null; }
